@@ -234,15 +234,15 @@ function makeDesk(x,z) {
     zoneBox(x+dx,0.26,z+dz,0.09,0.52,0.09,materials.metal);
 }
 function createCompanion(x,z,color) {
- const g=new THREE.Group(), shirt=mat(color), pants=mat(0x263344);
- const part=(geo,material,px,py,pz)=>{const o=new THREE.Mesh(geo,material);o.position.set(px,py,pz);o.castShadow=true;o.receiveShadow=true;g.add(o);};
+ const g=new THREE.Group(),shirt=mat(color),pants=mat(0x263344),arms=[],legs=[];
+ const part=(geo,material,px,py,pz)=>{const o=new THREE.Mesh(geo,material);o.position.set(px,py,pz);o.castShadow=true;o.receiveShadow=true;g.add(o);return o;};
  part(new THREE.CapsuleGeometry(.34,.55,4,8),shirt,0,1.12,0);
  part(new THREE.SphereGeometry(.29,14,12),materials.skin,0,1.83,0);
- part(new THREE.CapsuleGeometry(.12,.48,4,8),shirt,-.43,1.18,0);
- part(new THREE.CapsuleGeometry(.12,.48,4,8),shirt,.43,1.18,0);
- part(new THREE.CapsuleGeometry(.15,.48,4,8),pants,-.18,.42,0);
- part(new THREE.CapsuleGeometry(.15,.48,4,8),pants,.18,.42,0);
- g.position.set(x,0,z);g.userData.zoneObject=true;scene.add(g);return g;
+ arms.push(part(new THREE.CapsuleGeometry(.12,.48,4,8),shirt,-.43,1.18,0));
+ arms.push(part(new THREE.CapsuleGeometry(.12,.48,4,8),shirt,.43,1.18,0));
+ legs.push(part(new THREE.CapsuleGeometry(.15,.48,4,8),pants,-.18,.42,0));
+ legs.push(part(new THREE.CapsuleGeometry(.15,.48,4,8),pants,.18,.42,0));
+ g.position.set(x,0,z);g.userData.zoneObject=true;g.userData.arms=arms;g.userData.legs=legs;scene.add(g);return g;
 }
 function spawnCompanions(x,z){companions=[createCompanion(x-1.35,z,0x3e779d),createCompanion(x+1.35,z+.6,0x7d604b)];companions.forEach((g,i)=>{g.userData.npc=true;g.userData.followOffset=new THREE.Vector3(i===0?-1.8:1.8,0,2.4+i*.5);g.userData.wanderSeed=i*2.7;});}
 function buildSchool() {
@@ -277,7 +277,7 @@ function buildSchool() {
   zoneBox(-3.15,2.1,14.72,.35,4.2,.55,materials.wood);
   zoneBox(3.15,2.1,14.72,.35,4.2,.55,materials.wood);
   zoneBox(0,4.15,14.72,6.6,.35,.55,materials.wood);
-  const doorPivot=new THREE.Group();doorPivot.position.set(-2.82,0,14.68);doorPivot.userData.isOpen=false;doorPivot.userData.targetRotation=0;
+  const doorPivot=new THREE.Group();doorPivot.position.set(-2.82,0,14.68);doorPivot.userData.zoneObject=true;doorPivot.userData.isOpen=false;doorPivot.userData.targetRotation=0;
   const door=new THREE.Mesh(new THREE.BoxGeometry(5.64,3.8,.16),new THREE.MeshStandardMaterial({color:0x68452e,roughness:.72}));
   door.position.set(2.82,2,.02);door.castShadow=true;door.receiveShadow=true;doorPivot.add(door);scene.add(doorPivot);scene.userData.classDoor=doorPivot;
   const doorGlow=zoneBox(0,.08,13.7,2.8,.06,.22,materials.glow);
@@ -552,6 +552,9 @@ function animate(){
     companions.forEach((friend,i)=>{
       friend.position.lerp(new THREE.Vector3(i===0?-1.2:1.2,0,10.2+i*.4),1-Math.exp(-dt*1.1));
       friend.rotation.y=Math.PI;
+      const swing=Math.sin(performance.now()*.009+i)*.48;
+      friend.userData.arms?.forEach((arm,j)=>arm.rotation.x=j===0?swing:-swing);
+      friend.userData.legs?.forEach((leg,j)=>leg.rotation.x=j===0?-swing:swing);
     });
   }
   if(scene.userData.classDoor){
@@ -559,9 +562,16 @@ function animate(){
     door.rotation.y=THREE.MathUtils.damp(door.rotation.y,door.userData.targetRotation||0,5,dt);
   }
   if(cutsceneWalking&&zone==="exterior"){
-    player.position.z=Math.min(24,player.position.z+dt*1.45);
-    companions.forEach((friend,i)=>friend.position.lerp(new THREE.Vector3(player.position.x+(i===0?-1.7:1.7),0,player.position.z+1.8+i*.5),1-Math.exp(-dt*1.8)));
-    if(player.position.z>=23.9)cutsceneWalking=false;
+    player.position.z=Math.min(78,player.position.z+dt*1.45);
+    const swing=Math.sin(performance.now()*.011)*.48;
+    armL.rotation.x=swing;armR.rotation.x=-swing;legL.rotation.x=-swing;legR.rotation.x=swing;
+    companions.forEach((friend,i)=>{
+      friend.position.lerp(new THREE.Vector3(player.position.x+(i===0?-1.7:1.7),0,player.position.z+1.8+i*.5),1-Math.exp(-dt*1.8));
+      const phase=performance.now()*.009+i;
+      friend.userData.arms?.forEach((arm,j)=>arm.rotation.x=j===0?Math.sin(phase)*.48:-Math.sin(phase)*.48);
+      friend.userData.legs?.forEach((leg,j)=>leg.rotation.x=j===0?-Math.sin(phase)*.48:Math.sin(phase)*.48);
+      friend.rotation.y=Math.PI;
+    });
   }
   if(started&&!cutsceneWalking){
     companions.forEach((friend,i)=>{

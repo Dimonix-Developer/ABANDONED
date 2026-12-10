@@ -182,7 +182,7 @@ function updateJoystick(e) {
   const dy = e.clientY - (rect.top + rect.height / 2);
   const length = Math.hypot(dx, dy), scale = length > radius ? radius / length : 1;
   const x = dx * scale, y = dy * scale;
-  joystick.set(x / radius, y / radius);
+  joystick.set(x / radius, -y / radius);
   joystickKnob.style.transform = `translate(${x}px, ${y}px)`;
 }
 if (joystickBase && joystickKnob) {
@@ -261,7 +261,7 @@ function createCompanion(x,z,color) {
  legs.push(part(new THREE.CapsuleGeometry(.15,.48,4,8),pants,.18,.42,0));
  g.position.set(x,0,z);g.userData.zoneObject=true;g.userData.arms=arms;g.userData.legs=legs;scene.add(g);return g;
 }
-function spawnCompanions(x,z){companions=[createCompanion(x-1.35,z,0x3e779d),createCompanion(x+1.35,z+.6,0x7d604b)];companions.forEach((g,i)=>{g.userData.npc=true;g.userData.followOffset=new THREE.Vector3(i===0?-1.8:1.8,0,2.4+i*.5);g.userData.wanderSeed=i*2.7;});}
+function spawnCompanions(x,z){companions=[createCompanion(x-1.35,z,0x3e779d),createCompanion(x+1.35,z+.6,0x7d604b)];companions.forEach((g,i)=>{g.userData.npc=true;g.userData.followOffset=new THREE.Vector3(i===0?-1.8:1.8,0,-2.4-i*.5);g.userData.wanderSeed=i*2.7;});}
 function buildSchool() {
   clearZone(); scene.background.set(0x9aa9b9); scene.fog = new THREE.Fog(0x9aa9b9,24,65);
   sun.intensity = 2.4; fillLight.intensity = 0.42;
@@ -384,7 +384,7 @@ function hideStory(){document.querySelector("#story").classList.add("hidden");}
 function setHint(t){document.querySelector("#hint").textContent=t||"";}
 function distanceTo(x,z){return Math.hypot(player.position.x-x,player.position.z-z);}
 function interact(){
-  if(!started)return;
+  if(!started || storySequence || !document.querySelector("#story").classList.contains("hidden") || !document.querySelector("#menu").classList.contains("hidden"))return;
   if(zone==="school" && distanceTo(0,11.5)<3){
     const door=scene.userData.classDoor;
     if(door && !door.userData.isOpen){
@@ -519,13 +519,15 @@ function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),0.05);
   const keyX = (keys.has("KeyD")||keys.has("ArrowRight")?1:0) - (keys.has("KeyA")||keys.has("ArrowLeft")?1:0);
-  const keyY = (keys.has("KeyS")||keys.has("ArrowDown")?1:0) - (keys.has("KeyW")||keys.has("ArrowUp")?1:0);
+  const keyY = (keys.has("KeyW")||keys.has("ArrowUp")?1:0) - (keys.has("KeyS")||keys.has("ArrowDown")?1:0);
   const targetMove = new THREE.Vector2(keyX + joystick.x, keyY + joystick.y);
   if (targetMove.length() > 1) targetMove.normalize();
   const smoothing = 1 - Math.exp(-dt * (targetMove.lengthSq() > 0.001 ? 9 : 7));
   smoothMove.lerp(targetMove, smoothing);
   if (smoothMove.lengthSq() < 0.0004 && targetMove.lengthSq() === 0) smoothMove.set(0, 0);
-  const moving = started && !hidden && !cutsceneWalking && smoothMove.lengthSq() > 0.0025;
+  const menuOpen = !document.querySelector("#menu").classList.contains("hidden");
+  const storyOpen = !document.querySelector("#story").classList.contains("hidden");
+  const moving = started && !hidden && !menuOpen && !storyOpen && !cutsceneWalking && smoothMove.lengthSq() > 0.0025;
   if (moving) {
     const speed = keys.has("ShiftLeft") ? 6.0 : 3.7;
     const v = new THREE.Vector3(smoothMove.x, 0, smoothMove.y);
@@ -565,8 +567,8 @@ function animate(){
     look=new THREE.Vector3(player.position.x,1.25,player.position.z+(shot===0?1:shot===1?-.7:2.4));
     camera.fov=shot===0?58:shot===1?48:54;
   }else{
-    target=new THREE.Vector3(player.position.x,landscapeCamera?3.65:4.5,player.position.z+(landscapeCamera?7.5:9.2));
-    look=new THREE.Vector3(player.position.x,1.2,player.position.z-1.5);
+    target=new THREE.Vector3(player.position.x,landscapeCamera?3.65:4.5,player.position.z-(landscapeCamera?7.5:9.2));
+    look=new THREE.Vector3(player.position.x,1.2,player.position.z+1.5);
     camera.fov=landscapeCamera?68:76;
   }
   camera.position.lerp(target,1-Math.pow(0.001,dt));
@@ -580,7 +582,7 @@ function animate(){
   if(cutsceneWalking&&zone==="school"){
     companions.forEach((friend,i)=>{
       friend.position.lerp(new THREE.Vector3(i===0?-1.2:1.2,0,10.2+i*.4),1-Math.exp(-dt*1.1));
-      friend.rotation.y=Math.PI;
+      friend.rotation.y=0;
       const swing=Math.sin(performance.now()*.009+i)*.48;
       friend.userData.arms?.forEach((arm,j)=>arm.rotation.x=j===0?swing:-swing);
       friend.userData.legs?.forEach((leg,j)=>leg.rotation.x=j===0?-swing:swing);
@@ -595,11 +597,11 @@ function animate(){
     const swing=Math.sin(performance.now()*.011)*.48;
     armL.rotation.x=swing;armR.rotation.x=-swing;legL.rotation.x=-swing;legR.rotation.x=swing;
     companions.forEach((friend,i)=>{
-      friend.position.lerp(new THREE.Vector3(player.position.x+(i===0?-1.7:1.7),0,player.position.z+1.8+i*.5),1-Math.exp(-dt*1.8));
+      friend.position.lerp(new THREE.Vector3(player.position.x+(i===0?-1.7:1.7),0,player.position.z-1.8-i*.5),1-Math.exp(-dt*1.8));
       const phase=performance.now()*.009+i;
       friend.userData.arms?.forEach((arm,j)=>arm.rotation.x=j===0?Math.sin(phase)*.48:-Math.sin(phase)*.48);
       friend.userData.legs?.forEach((leg,j)=>leg.rotation.x=j===0?-Math.sin(phase)*.48:Math.sin(phase)*.48);
-      friend.rotation.y=Math.PI;
+      friend.rotation.y=0;
     });
   }
   if(started&&!cutsceneWalking){

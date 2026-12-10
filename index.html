@@ -22,12 +22,11 @@
     </section>
     <section id="menu" class="panel hidden">
       <h2>ABANDONED</h2>
-      <label>Игровой ник <input id="nickname" maxlength="18" value="Игрок" /></label>
+      <div class="profile-box"><div class="profile-caption">ТВОЙ ПРОФИЛЬ CHATLY ID</div><div id="chatly-profile" class="profile-name">Проверяем аккаунт…</div><a id="chatly-login" class="login-link" href="#">Войти через Chatly ID</a></div>
       <label>Комната <input id="room" maxlength="16" value="cave-1" /></label>
-      <label>Адрес онлайн-сервера <input id="server-url" value="ws://localhost:8080" /></label>
-      <button id="join-button">Подключиться к комнате</button>
+      <button id="join-button" disabled>Играть онлайн</button>
       <button id="solo-button" class="secondary">Играть одному</button>
-      <p class="small">В комнате могут находиться до 3 игроков.</p>
+      <p class="small">Онлайн-комната рассчитана максимум на 3 игроков. Игровое имя автоматически берётся из твоего Chatly ID.</p>
     </section>
     <div id="objective" class="objective hidden">Задача: исследуйте пещеру и найдите другой выход.</div>
     <div id="chat" class="chat hidden"><div id="chat-log"></div><form id="chat-form"><input id="chat-input" maxlength="120" placeholder="Сообщение..." /><button>➤</button></form></div>

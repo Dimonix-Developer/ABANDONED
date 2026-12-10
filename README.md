@@ -31,6 +31,7 @@ The prototype defaults to `ws://localhost:8080`. For internet play, deploy `serv
 Install Android Studio and the Android SDK, then:
 ```bash
 npm install
+npx cap add android
 npm run android
 ```
 

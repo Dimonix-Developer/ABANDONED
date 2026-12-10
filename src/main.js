@@ -272,6 +272,28 @@ function buildSchool() {
   clearZone(); scene.background.set(0x9aa9b9); scene.fog = new THREE.Fog(0x9aa9b9,24,65);
   sun.intensity = 2.4; fillLight.intensity = 0.42;
   zoneBox(0,-0.25,0,34,0.5,30,materials.floor);
+  // School corridor behind the classroom door.
+  zoneBox(0,-0.27,29,34,.5,28,materials.floor);
+  zoneBox(-16.8,2.1,29,.4,4.2,28,materials.wall);
+  zoneBox(16.8,2.1,29,.4,4.2,28,materials.wall);
+  for(const side of [-1,1]){
+    for(let z=19;z<=35;z+=3.2){
+      const locker=zoneBox(side*15.95,1.35,z,1.05,2.7,2.55,materials.metal);
+      locker.material=mat(side<0?0x526d83:0x687b86,.62);
+    }
+    zoneBox(side*13.9,.48,26,2.2,.18,4.2,materials.wood);
+  }
+  for(const [x,z,c] of [[-13.6,25,0x354c70],[13.6,27,0x704c37],[-13.6,32,0x354c70]]){
+    const bag=zoneBox(x,.95,z,.72,.92,.35,mat(c,.75));bag.rotation.y=x<0?.12:-.12;
+  }
+  zoneBox(0,1.05,39,5.2,1.9,1.1,materials.wood);
+  for(const x of [-2.4,2.4]){
+    const guard=new THREE.Group();
+    const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.72,4,9),mat(0x26384b));body.position.y=1.1;guard.add(body);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(.29,14,12),materials.skin);head.position.y=1.9;guard.add(head);
+    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,.12,14),mat(0x172333));cap.position.y=2.18;guard.add(cap);
+    guard.position.set(x,0,35.8);guard.userData.zoneObject=true;scene.add(guard);
+  }
   // A complete classroom ceiling, beams and soft ceiling lights.
   zoneBox(0,8.15,0,34,0.45,30,materials.wall);
   for (const z of [-10,-3,4,11]) zoneBox(0,7.88,z,33,0.12,0.18,materials.wood);
@@ -401,10 +423,15 @@ function interact(){
       doorIntroActive=true;
       cutsceneWalking=true;
       storySequence=[
-        {title:"Звонок после уроков",text:"Звенит последний звонок. В классе становится тихо, и вы собираете вещи."},
-        {title:"Даня",text:"«Не торопитесь. Сначала выйдем из кабинета, потом переоденемся и встретимся у выхода»."},
-        {title:"Боря",text:"«Только бы охрана опять не остановила нас в коридоре… Держимся вместе»."},
-        {title:"Выход из кабинета",text:"Дверь медленно открывается. Вы выходите в школьный коридор. Теперь можно идти дальше."}
+        {title:"Звонок после уроков",text:"Звенит последний звонок. Последний урок окончен. Даня и Боря поднимаются со своих мест."},
+        {title:"Даня",text:"«Пойдёмте. Сначала выйдем в коридор, заберём вещи из шкафчиков и встретимся у выхода»."},
+        {title:"Боря",text:"«Только бы охрана нас не задержала. В прошлый раз дежурный задавал кучу вопросов»."},
+        {title:"Выход из класса",text:"Даня открывает дверь. Вы втроём выходите из кабинета в длинный школьный коридор."},
+        {title:"Школьный коридор",text:"Ряды шкафчиков тянутся вдоль стен. Ребята направляются к своим вещам, переговариваясь на ходу."},
+        {title:"Забрать рюкзаки",text:"Боря снимает рюкзак со скамейки, Даня забирает свой. Ты тоже подхватываешь свой рюкзак."},
+        {title:"Пора переодеться",text:"Вы заходите в раздевалку рядом со шкафчиками. Через некоторое время выходите уже в повседневной одежде."},
+        {title:"Пост охраны",text:"В конце коридора стоит пост охраны. Даня замедляет шаг: «Спокойно. Просто поздороваемся и выйдем»."},
+        {title:"У выхода",text:"Охранник смотрит на вас и кивает. Вы проходите через входную дверь и оказываетесь на школьном дворе."}
       ];
       storyIndex=0;
       showStory(storySequence[0].title,storySequence[0].text,"Далее");
@@ -489,11 +516,15 @@ document.querySelector("#start-button").addEventListener("click",()=>{
     storyIndex++;
     if(storyIndex<storySequence.length)showStory(storySequence[storyIndex].title,storySequence[storyIndex].text,"Далее");
     else if(doorIntroActive){
-      doorIntroActive=false;
-      cutsceneWalking=false;
-      storySequence=null;
-      hideStory();
-      setHint("Вы вышли из кабинета. Иди к выходу из школы.");
+      doorIntroActive=false;cutsceneWalking=true;storySequence=null;
+      zone="exterior";buildExterior();
+      storySequence=[
+        {title:"Школьный двор",text:"За спиной остаётся школа. Даня поправляет рюкзак, а Боря оглядывается на окна второго этажа."},
+        {title:"Дорога",text:"Вы проходите мимо ограды и фонарей. Вечер становится прохладнее, впереди почти никого нет."},
+        {title:"За городом",text:"Даня ведёт вас по старой дороге к склону за деревьями. Боря всё чаще смотрит по сторонам."},
+        {title:"Заброшенный вход",text:"Перед вами тёмный проход между скалами. Даня включает фонарь: «Держимся вместе»."}
+      ];
+      storyIndex=0;showStory(storySequence[0].title,storySequence[0].text,"Далее");
     } else if(zone==="school"){
       cutsceneWalking=true;storySequence=null;zone="exterior";buildExterior();
       storySequence=[
@@ -617,13 +648,18 @@ function animate(){
     lamp.intensity = 2.25 + Math.sin(performance.now() * 0.004) * 0.12;
   }
   if(cutsceneWalking&&zone==="school"){
+    const pathZ=storyIndex<3?10.2:storyIndex<5?22.5:storyIndex<7?29.5:35;
     companions.forEach((friend,i)=>{
-      friend.position.lerp(new THREE.Vector3(i===0?-1.2:1.2,0,10.2+i*.4),1-Math.exp(-dt*1.1));
+      friend.position.lerp(new THREE.Vector3(i===0?-1.5:1.5,0,pathZ+i*.65),1-Math.exp(-dt*1.15));
       friend.rotation.y=0;
       const swing=Math.sin(performance.now()*.009+i)*.48;
       friend.userData.arms?.forEach((arm,j)=>arm.rotation.x=j===0?swing:-swing);
       friend.userData.legs?.forEach((leg,j)=>leg.rotation.x=j===0?-swing:swing);
     });
+    const playerTargetZ=storyIndex<3?15.7:storyIndex<5?22.2:storyIndex<7?29:35;
+    player.position.z=THREE.MathUtils.damp(player.position.z,playerTargetZ,1.05,dt);
+    const walk=Math.sin(performance.now()*.009)*.42;
+    armL.rotation.x=walk;armR.rotation.x=-walk;legL.rotation.x=-walk;legR.rotation.x=walk;
   }
   if(scene.userData.classDoor){
     const door=scene.userData.classDoor;

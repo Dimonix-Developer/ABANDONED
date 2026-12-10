@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: abandoned-game-server
+    runtime: node
+    region: frankfurt
+    plan: free
+    buildCommand: npm install
+    startCommand: npm run server
+    healthCheckPath: /health
+    autoDeploy: true

@@ -1,0 +1,238 @@
+import * as THREE from "three";
+import "./style.css";
+
+const root = document.querySelector("#game");
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x101827);
+scene.fog = new THREE.Fog(0x101827, 18, 58);
+const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.1, 120);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+root.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xb9d4ff, 0x25202a, 1.8));
+const sun = new THREE.DirectionalLight(0xffdfbd, 2.2);
+sun.position.set(-7, 13, 8); sun.castShadow = true; scene.add(sun);
+const lamp = new THREE.PointLight(0xffb56b, 0, 18); lamp.position.set(0, 3, 0); scene.add(lamp);
+
+const mat = (color, roughness=0.9, emissive=0x000000) => new THREE.MeshStandardMaterial({ color, roughness, emissive });
+const materials = {
+  floor: mat(0x45464c), wall: mat(0x9b9ba0), dark: mat(0x242833), wood: mat(0x76513b),
+  metal: mat(0x59616d), rock: mat(0x4b4b50), glow: mat(0x73cfff,0.35,0x1b83bd),
+  player: mat(0x3f82c5), skin: mat(0xe4b18b), monster: mat(0x11151c,1,0x263244)
+};
+const box = (x,y,z,sx,sy,sz,material, parent=scene) => {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz), material);
+  mesh.position.set(x,y,z); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
+};
+const sphere = (x,y,z,r,material,parent=scene) => {
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(r,16,12),material);
+  mesh.position.set(x,y,z); mesh.castShadow=true; parent.add(mesh); return mesh;
+};
+
+let zone = "school";
+let started = false;
+let hidden = false;
+let clueCount = 0;
+let ws = null;
+let playerId = "local";
+const remotes = new Map();
+const keys = new Set();
+const touch = new Set();
+const player = new THREE.Group();
+scene.add(player);
+const torso = box(0,1.15,0,0.8,1.05,0.42,materials.player,player);
+sphere(0,1.95,0,0.32,materials.skin,player);
+const armL=box(-0.55,1.25,0,0.22,0.85,0.24,materials.player,player);
+const armR=box(0.55,1.25,0,0.22,0.85,0.24,materials.player,player);
+const legL=box(-0.2,0.42,0,0.28,0.82,0.3,materials.dark,player);
+const legR=box(0.2,0.42,0,0.28,0.82,0.3,materials.dark,player);
+player.position.set(0,0,6);
+
+function clearZone() {
+  for (const obj of [...scene.children]) if (obj.userData.zoneObject) scene.remove(obj);
+}
+function zoneBox(x,y,z,sx,sy,sz,material) { const o=box(x,y,z,sx,sy,sz,material); o.userData.zoneObject=true; return o; }
+function makeDesk(x,z) {
+  zoneBox(x,0.85,z,2.1,0.16,1.1,materials.wood);
+  zoneBox(x-0.8,0.42,z-0.36,0.12,0.85,0.12,materials.metal);
+  zoneBox(x+0.8,0.42,z-0.36,0.12,0.85,0.12,materials.metal);
+  zoneBox(x-0.8,0.42,z+0.36,0.12,0.85,0.12,materials.metal);
+  zoneBox(x+0.8,0.42,z+0.36,0.12,0.85,0.12,materials.metal);
+}
+function buildSchool() {
+  clearZone(); scene.background.set(0x9aa9b9); scene.fog = new THREE.Fog(0x9aa9b9,24,65);
+  zoneBox(0,-0.25,0,34,0.5,30,materials.floor);
+  zoneBox(0,4,-15,34,8,0.5,materials.wall);
+  zoneBox(-17,4,0,0.5,8,30,materials.wall);
+  zoneBox(17,4,0,0.5,8,30,materials.wall);
+  zoneBox(-10,4,15,14,8,0.5,materials.wall); zoneBox(10,4,15,14,8,0.5,materials.wall);
+  zoneBox(0,3.8,-14.7,7,0.3,0.1,materials.dark);
+  for (const z of [-5,0,5]) for (const x of [-7,0,7]) makeDesk(x,z);
+  zoneBox(0,1.5,-14.5,2.5,3,0.25,materials.wood);
+  zoneBox(0,0.05,-10.5,3.2,0.1,0.2,materials.glow);
+  lamp.intensity=0;
+  player.position.set(0,0,7);
+  setObjective("Задача: подойди к двери класса и нажми E.");
+}
+function buildCave() {
+  clearZone(); scene.background.set(0x080b12); scene.fog = new THREE.Fog(0x080b12,7, thirty());
+  function thirty(){return  thirtyValue();}
+  function thirtyValue(){return 34;}
+  zoneBox(0,-0.3,0,28,0.6,48,materials.rock);
+  zoneBox(-14,4,0,0.6,8,48,materials.rock); zoneBox(14,4,0,0.6,8,48,materials.rock);
+  zoneBox(0,7,-24,28,1,0.6,materials.rock);
+  // Uneven cave ceiling and rock formations
+  for(let i=0;i<34;i++){
+    const x=(Math.random()-0.5)*23, z=(Math.random()-0.5)*42;
+    const r=0.6+Math.random()*1.5;
+    const rock=sphere(x,6.2+Math.random()*1.2,z,r,materials.rock);
+    rock.scale.set(1.3,0.7,1.1); rock.userData.zoneObject=true;
+  }
+  for(let i=0;i<12;i++){
+    const x=(Math.random()-0.5)*20,z=-16+Math.random()*34;
+    const h=1.2+Math.random()*2.2;
+    const rock=zoneBox(x,h/2,z,0.7,h,0.7,materials.rock); rock.rotation.z=(Math.random()-0.5)*0.25;
+  }
+  // Rockfall blocks the way back
+  for(let i=0;i<8;i++) zoneBox(-3.2+i*0.9,0.8+(i%3)*0.55,-18,1.1,1.5+(i%3)*0.9,1.1,materials.rock);
+  // Three glowing clues
+  for(const [x,z] of [[-5,-3],[4,7],[0,16]]) {
+    const crystal=sphere(x,0.8,z,0.42,materials.glow); crystal.userData.clue=true;
+  }
+  zoneBox(0,1.2,22,4,2.4,0.35,materials.glow);
+  // A distant, stylized creature silhouette
+  const monster=new THREE.Group(); monster.position.set(3,0,-8); monster.userData.zoneObject=true;
+  sphere(0,1.8,0,0.7,materials.monster,monster);
+  box(0,0.85,0,0.95,1.5,0.55,materials.monster,monster);
+  sphere(-0.22,1.9,0.58,0.09,materials.glow,monster); sphere(0.22,1.9,0.58,0.09,materials.glow,monster);
+  scene.add(monster); scene.userData.monster=monster;
+  player.position.set(0,0,-15);
+  lamp.intensity=2.1; lamp.distance=16; lamp.color.set(0xffb56b);
+  setObjective("Задача: путь назад закрыт. Найди 3 светящиеся подсказки и другой выход.");
+}
+function setObjective(text){const el=document.querySelector("#objective");el.textContent=text;el.classList.remove("hidden");}
+function showStory(title,text,button="Продолжить"){
+  document.querySelector("#story-title").textContent=title;
+  document.querySelector("#story-text").textContent=text;
+  document.querySelector("#start-button").textContent=button;
+  document.querySelector("#story").classList.remove("hidden");
+}
+function hideStory(){document.querySelector("#story").classList.add("hidden");}
+function setHint(t){document.querySelector("#hint").textContent=t||"";}
+function distanceTo(x,z){return Math.hypot(player.position.x-x,player.position.z-z);}
+function interact(){
+  if(!started)return;
+  if(zone==="school" && distanceTo(0,-10.5)<3){
+    zone="cave"; buildCave();
+    showStory("45 минут спустя","Вы добрались до пещеры. Внутри раздался грохот — камни обрушились и закрыли вход. Нужно искать другой путь.","Исследовать");
+    return;
+  }
+  if(zone==="cave"){
+    const cluePositions=[[-5,-3],[4,7],[0,16]];
+    for(const [x,z] of cluePositions){
+      if(distanceTo(x,z)<2.1){
+        const clue=scene.children.find(o=>o.userData.clue && o.position.x===x && o.position.z===z);
+        if(clue){scene.remove(clue);clueCount++;setObjective("Подсказки найдены: "+clueCount+"/3. Ищи другой выход.");setHint("Ты нашёл важную подсказку.");}
+        return;
+      }
+    }
+    if(distanceTo(0,22)<3 && clueCount>=3){
+      showStory("Выход найден","Вы собрали все подсказки и нашли узкий проход наружу. Глава 1 завершена!","Сыграть снова");
+      started=false; return;
+    }
+    if(distanceTo(0,22)<3){setHint("Проход закрыт. Сначала собери все 3 подсказки.");return;}
+    if(distanceTo(3,-8)<4){setHint("Кажется, впереди кто-то есть. Держись подальше и двигайся осторожно.");return;}
+  }
+}
+function createRemote(id,nickname){
+  const g=new THREE.Group(); g.userData.nickname=nickname;
+  const body=new THREE.Mesh(new THREE.BoxGeometry(.75,1.1,.4),mat(0x8c74c8)); body.position.y=1.1;g.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),materials.skin);head.position.y=1.85;g.add(head);
+  scene.add(g);remotes.set(id,g);return g;
+}
+function connectMultiplayer(){
+  const url=document.querySelector("#server-url").value.trim();
+  try{ws=new WebSocket(url);}catch{setHint("Не удалось открыть адрес сервера.");return;}
+  ws.onopen=()=>ws.send(JSON.stringify({type:"join",room:document.querySelector("#room").value,nickname:document.querySelector("#nickname").value}));
+  ws.onmessage=e=>{
+    let m;try{m=JSON.parse(e.data);}catch{return;}
+    if(m.type==="joined"){
+      playerId=m.playerId;document.querySelector("#connection").textContent="Онлайн · "+(m.players.length+1)+"/3";
+      m.players.forEach(p=>createRemote(p.id,p.nickname));
+      document.querySelector("#chat").classList.remove("hidden");
+      setHint("Подключено к комнате.");
+    } else if(m.type==="player-joined"){createRemote(m.id,m.nickname);document.querySelector("#connection").textContent="Онлайн · "+remotes.size+"/3 + вы";}
+    else if(m.type==="state"){
+      const g=remotes.get(m.id);if(g){g.position.set(m.position.x,0,m.position.z);g.rotation.y=m.position.rotation;}
+    } else if(m.type==="player-left"){const g=remotes.get(m.id);if(g)scene.remove(g);remotes.delete(m.id);}
+    else if(m.type==="chat") addChat(m.nickname+": "+m.text);
+    else if(m.type==="error") setHint(m.message);
+  };
+  ws.onerror=()=>setHint("Сервер недоступен. Проверь адрес и запущен ли сервер.");
+  ws.onclose=()=>{document.querySelector("#connection").textContent="Нет подключения";};
+}
+function addChat(text){const log=document.querySelector("#chat-log");const line=document.createElement("div");line.textContent=text;log.append(line);log.scrollTop=log.scrollHeight;}
+document.querySelector("#chat-form").addEventListener("submit",e=>{
+  e.preventDefault();const input=document.querySelector("#chat-input");const text=input.value.trim();if(!text)return;
+  if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:"chat",text}));else addChat("Вы: "+text);
+  input.value="";
+});
+document.querySelector("#start-button").addEventListener("click",()=>{
+  if(!started){started=true;hideStory();document.querySelector("#menu").classList.remove("hidden");document.querySelector("#touch-controls").classList.remove("hidden");}
+  else if(zone==="cave"){hideStory();}else{zone="school";clueCount=0;buildSchool();hideStory();started=true;}
+});
+document.querySelector("#join-button").addEventListener("click",()=>{document.querySelector("#menu").classList.add("hidden");connectMultiplayer();});
+document.querySelector("#solo-button").addEventListener("click",()=>{document.querySelector("#menu").classList.add("hidden");document.querySelector("#connection").textContent="Одиночная игра";});
+document.querySelectorAll("[data-move]").forEach(b=>{
+  const dir=b.dataset.move;
+  b.addEventListener("pointerdown",e=>{e.preventDefault();touch.add(dir);});
+  ["pointerup","pointercancel","pointerleave"].forEach(ev=>b.addEventListener(ev,()=>touch.delete(dir)));
+});
+document.querySelector("#interact-touch").addEventListener("click",interact);
+addEventListener("keydown",e=>{keys.add(e.code);if(e.code==="KeyE")interact();});
+addEventListener("keyup",e=>keys.delete(e.code));
+
+buildSchool();
+const clock=new THREE.Clock();
+let sendTimer=0;
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),0.05);
+  const forward=keys.has("KeyW")||keys.has("ArrowUp")||touch.has("forward");
+  const back=keys.has("KeyS")||keys.has("ArrowDown")||touch.has("back");
+  const left=keys.has("KeyA")||keys.has("ArrowLeft")||touch.has("left");
+  const right=keys.has("KeyD")||keys.has("ArrowRight")||touch.has("right");
+  const moving=started&&!hidden&&(forward||back||left||right);
+  if(moving){
+    const speed=keys.has("ShiftLeft")?6.0:3.7;
+    const v=new THREE.Vector3((right?1:0)-(left?1:0),0,(back?1:0)-(forward?1:0));
+    if(v.lengthSq())v.normalize();
+    player.position.addScaledVector(v,speed*dt);
+    player.position.x=THREE.MathUtils.clamp(player.position.x,-12,12);
+    player.position.z=THREE.MathUtils.clamp(player.position.z,zone==="school"?-12: -21,zone==="school"?12:21);
+    player.rotation.y=Math.atan2(v.x,v.z);
+    const swing=Math.sin(performance.now()*0.012)*0.35;
+    armL.rotation.x=swing;armR.rotation.x=-swing;legL.rotation.x=-swing;legR.rotation.x=swing;
+  } else {armL.rotation.x*=0.8;armR.rotation.x*=0.8;legL.rotation.x*=0.8;legR.rotation.x*=0.8;}
+  const target=new THREE.Vector3(player.position.x,3.8,player.position.z+7.5);
+  camera.position.lerp(target,1-Math.pow(0.001,dt));
+  camera.lookAt(player.position.x,1.2,player.position.z-1.5);
+  if(zone==="cave"&&scene.userData.monster){
+    const m=scene.userData.monster;
+    const d=distanceTo(m.position.x,m.position.z);
+    if(d<5){m.position.x+=(player.position.x-m.position.x)*dt*0.12;m.position.z+=(player.position.z-m.position.z)*dt*0.12;}
+    m.rotation.y=Math.atan2(player.position.x-m.position.x,player.position.z-m.position.z);
+  }
+  sendTimer+=dt;
+  if(ws?.readyState===WebSocket.OPEN&&sendTimer>0.08){
+    ws.send(JSON.stringify({type:"state",position:{x:player.position.x,z:player.position.z,rotation:player.rotation.y},action:moving?"walk":"idle"}));sendTimer=0;
+  }
+  renderer.render(scene,camera);
+}
+animate();
+addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+if(matchMedia("(pointer: coarse)").matches)document.querySelector("#touch-controls").classList.remove("hidden");

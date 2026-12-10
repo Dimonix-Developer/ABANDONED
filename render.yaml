@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: abandoned-game-server
+    name: abandoned-game-server-dimonix
     runtime: node
     region: frankfurt
     plan: free

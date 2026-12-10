@@ -444,6 +444,10 @@ function updateOrientationNotice() {
 }
 document.querySelector("#start-button").addEventListener("click",()=>{
   if(storySequence){
+    if(zone==="exterior"&&cutsceneWalking){
+      player.position.z=Math.min(78,player.position.z+21);
+      companions.forEach((friend,i)=>friend.position.set(player.position.x+(i===0?-1.7:1.7),0,player.position.z+1.8+i*.5));
+    }
     storyIndex++;
     if(storyIndex<storySequence.length)showStory(storySequence[storyIndex].title,storySequence[storyIndex].text,"Далее");
     else if(zone==="school"){
@@ -548,7 +552,12 @@ function animate(){
   }
   if(zone==="cave"&&scene.userData.monster){
     const m=scene.userData.monster,dx=player.position.x-m.position.x,dz=player.position.z-m.position.z,d=Math.hypot(dx,dz);
-    if(d<22&&d>1.1){const chaseSpeed=4.8;m.position.x+=dx/d*chaseSpeed*dt;m.position.z+=dz/d*chaseSpeed*dt;}
+    if(d<22&&d>1.1){
+      const chaseSpeed=4.8,nx=m.position.x+dx/d*chaseSpeed*dt,nz=m.position.z+dz/d*chaseSpeed*dt;
+      const blockedAt=(x,z)=>scene.children.some(o=>o.userData.solid&&Math.abs(x-o.position.x)<((o.geometry?.parameters?.width||1)/2+.5)&&Math.abs(z-o.position.z)<((o.geometry?.parameters?.depth||1)/2+.5));
+      if(!blockedAt(nx,m.position.z))m.position.x=nx;
+      if(!blockedAt(m.position.x,nz))m.position.z=nz;
+    }
     m.position.y=Math.abs(Math.sin(performance.now()*.006))*.08;
     m.rotation.y=Math.atan2(dx,dz);
   }

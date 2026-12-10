@@ -51,11 +51,13 @@ The website includes a web app manifest, offline shell cache, and landscape pref
 The in-game **Установить ABANDONED** button appears when the browser supports the install prompt.
 
 ## Android APK
-Install Android Studio and the Android SDK, then:
+The GitHub Actions workflow builds a debug APK automatically and uploads it as the **ABANDONED-Android-APK** artifact when the build jobs complete. Download the APK from the latest successful Actions run, open it on Android, and approve installation if Android asks. For local builds:
 ```bash
 npm install
 npx cap add android
-npm run android
+npm run cap:sync
+cd android
+./gradlew assembleDebug
 ```
 
 ## Windows

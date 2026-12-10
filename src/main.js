@@ -283,9 +283,28 @@ function buildSchool() {
     }
     zoneBox(side*13.9,.48,26,2.2,.18,4.2,materials.wood);
   }
-  for(const [x,z,c] of [[-13.6,25,0x354c70],[13.6,27,0x704c37],[-13.6,32,0x354c70]]){
+  // Benches, bags and a changing area with privacy screens.
+  for(const [x,z,c] of [[-10.7,25,0x354c70],[10.7,27,0x704c37],[-10.7,32,0x354c70]]){
     const bag=zoneBox(x,.95,z,.72,.92,.35,mat(c,.75));bag.rotation.y=x<0?.12:-.12;
   }
+  // Changing booths on the right side of the corridor.
+  zoneBox(5.2,1.55,24.5,.16,3.1,7.2,materials.wood);
+  zoneBox(10.2,1.55,24.5,.16,3.1,7.2,materials.wood);
+  zoneBox(7.7,1.55,28.1,5.1,3.1,.16,materials.wood);
+  zoneBox(7.7,1.55,20.9,5.1,3.1,.16,materials.wood);
+  zoneBox(7.7,.52,25,3.6,.18,1.05,materials.wood);
+  for(const x of [6.4,7.7,9]) {
+    zoneBox(x,2.25,21.02,.08,.42,.08,materials.metal);
+    zoneBox(x,2.25,21.14,.42,.06,.12,materials.glow);
+  }
+  // A corridor ceiling and lit signs make the passage read as a separate space.
+  zoneBox(0,4.35,29,33,.22,27,materials.wall);
+  for(const z of [20,29,38]){
+    const panel=zoneBox(0,4.18,z,3.2,.06,.65,materials.glow);
+    panel.material=new THREE.MeshStandardMaterial({color:0xe9f3ff,emissive:0x9ccfff,emissiveIntensity:.75});
+  }
+  zoneBox(0,2.2,42.2,7.2,4.4,.22,materials.wall);
+  zoneBox(0,1.5,42.05,3.8,3,.18,materials.dark);
   zoneBox(0,1.05,39,5.2,1.9,1.1,materials.wood);
   for(const x of [-2.4,2.4]){
     const guard=new THREE.Group();
@@ -617,6 +636,7 @@ function animate(){
   const landscapeCamera=innerWidth>innerHeight;
   let target,look;
   if(cutsceneWalking&&storySequence){
+    player.visible=true;
     const shot=storyIndex%4,side=shot===0?-1:shot===1?1:shot===2?-.7:.7;
     const distance=shot===0?10:shot===1?7:shot===2?8:6;
     const height=shot===0?6.2:shot===1?3.2:shot===2?4.8:3.5;
@@ -648,16 +668,27 @@ function animate(){
     lamp.intensity = 2.25 + Math.sin(performance.now() * 0.004) * 0.12;
   }
   if(cutsceneWalking&&zone==="school"){
-    const pathZ=storyIndex<3?10.2:storyIndex<5?22.5:storyIndex<7?29.5:35;
+    const pathZ=storyIndex<3?10.2:storyIndex<5?22.5:storyIndex<7?25.5:35;
+    const pathX=storyIndex>=5&&storyIndex<7?7.4:0;
     companions.forEach((friend,i)=>{
-      friend.position.lerp(new THREE.Vector3(i===0?-1.5:1.5,0,pathZ+i*.65),1-Math.exp(-dt*1.15));
+      friend.position.lerp(new THREE.Vector3(pathX+(i===0?-1.5:1.5),0,pathZ+i*.65),1-Math.exp(-dt*1.15));
       friend.rotation.y=0;
       const swing=Math.sin(performance.now()*.009+i)*.48;
       friend.userData.arms?.forEach((arm,j)=>arm.rotation.x=j===0?swing:-swing);
       friend.userData.legs?.forEach((leg,j)=>leg.rotation.x=j===0?-swing:swing);
     });
-    const playerTargetZ=storyIndex<3?15.7:storyIndex<5?22.2:storyIndex<7?29:35;
+    const playerTargetZ=storyIndex<3?15.7:storyIndex<5?22.2:storyIndex<7?25.5:35;
+    const playerTargetX=storyIndex>=5&&storyIndex<7?5.7:0;
+    player.position.x=THREE.MathUtils.damp(player.position.x,playerTargetX,1.05,dt);
     player.position.z=THREE.MathUtils.damp(player.position.z,playerTargetZ,1.05,dt);
+    if(storyIndex>=7){
+      torso.material=mat(0x456d83);
+      armL.material=torso.material;armR.material=torso.material;
+      companions.forEach((friend,i)=>{
+        const shirt=mat(i===0?0x536d86:0x6a6654);
+        friend.children.forEach((part,index)=>{if(index===0||index===1||index===2)part.material=shirt;});
+      });
+    }
     const walk=Math.sin(performance.now()*.009)*.42;
     armL.rotation.x=walk;armR.rotation.x=-walk;legL.rotation.x=-walk;legR.rotation.x=walk;
   }

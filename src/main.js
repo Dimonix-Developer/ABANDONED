@@ -10,7 +10,7 @@ const firebaseConfig = {
   projectId: "chatly-19613",
   storageBucket: "chatly-19613.firebasestorage.app",
   messagingSenderId: "1080401916394",
-  appId: "1:0401916394:web:a7fb0c1c5807d0744c8293",
+  appId: "1:1080401916394:web:a7fb0c1c5807d0744c8293",
   measurementId: "G-N7J83W8FK7"
 };
 const firebaseApp = initializeApp(firebaseConfig);

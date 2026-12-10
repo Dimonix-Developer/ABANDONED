@@ -523,6 +523,7 @@ function animate(){
     armL.rotation.x *= 0.82; armR.rotation.x *= 0.82;
     legL.rotation.x *= 0.82; legR.rotation.x *= 0.82;
   }
+  document.querySelector("#hud")?.classList.toggle("cinematic",cutsceneWalking);
   const landscapeCamera = innerWidth > innerHeight;
   const target=new THREE.Vector3(player.position.x, landscapeCamera ? 3.65 : 4.5, player.position.z+(landscapeCamera ? 7.5 : 9.2));
   camera.position.lerp(target,1-Math.pow(0.001,dt));

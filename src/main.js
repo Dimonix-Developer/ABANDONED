@@ -182,7 +182,7 @@ function updateJoystick(e) {
   const dy = e.clientY - (rect.top + rect.height / 2);
   const length = Math.hypot(dx, dy), scale = length > radius ? radius / length : 1;
   const x = dx * scale, y = dy * scale;
-  joystick.set(-x / radius, -y / radius);
+  joystick.set(x / radius, -y / radius);
   joystickKnob.style.transform = `translate(${x}px, ${y}px)`;
 }
 if (joystickBase && joystickKnob) {
@@ -538,7 +538,8 @@ function animate(){
   const moving = started && !hidden && !menuOpen && !storyOpen && !cutsceneWalking && smoothMove.lengthSq() > 0.0025;
   if (moving) {
     const speed = keys.has("ShiftLeft") ? 6.0 : 3.7;
-    const v = new THREE.Vector3(smoothMove.x, 0, smoothMove.y);
+    // First-person controls: screen-right is world -X when facing +Z.
+    const v = new THREE.Vector3(-smoothMove.x, 0, smoothMove.y);
     const nextX=THREE.MathUtils.clamp(player.position.x+v.x*speed*dt,-12,12);
     const schoolMaxZ=scene.userData.classDoor?.userData.isOpen?22:13;
     const nextZ=THREE.MathUtils.clamp(player.position.z+v.z*speed*dt,zone==="school"?-12:zone==="exterior"?-12:-21,zone==="school"?schoolMaxZ:zone==="exterior"?96:104);
@@ -547,7 +548,7 @@ function animate(){
       if(zone==="school"&&!scene.userData.classDoor?.userData.isOpen&&Math.abs(nextZ-14.68)<.72&&Math.abs(nextX)<2.95)blocked=true;
       if(!blocked){player.position.x=nextX;player.position.z=nextZ;}
     } else {player.position.x=nextX;player.position.z=nextZ;}
-    player.rotation.y = Math.atan2(v.x, v.z);
+    // Keep first-person view facing down the corridor; horizontal input strafes.
     const swing = Math.sin(performance.now() * 0.012) * Math.min(0.35, smoothMove.length() * 0.35);
     armL.rotation.x = swing; armR.rotation.x = -swing; legL.rotation.x = -swing; legR.rotation.x = swing;
   } else {
@@ -634,14 +635,23 @@ function animate(){
   }
   if(zone==="cave"&&scene.userData.monster){
     const m=scene.userData.monster,dx=player.position.x-m.position.x,dz=player.position.z-m.position.z,d=Math.hypot(dx,dz);
-    if(d<22&&d>1.1){
-      const chaseSpeed=4.8,nx=m.position.x+dx/d*chaseSpeed*dt,nz=m.position.z+dz/d*chaseSpeed*dt;
-      const blockedAt=(x,z)=>scene.children.some(o=>o.userData.solid&&Math.abs(x-o.position.x)<((o.geometry?.parameters?.width||1)/2+.5)&&Math.abs(z-o.position.z)<((o.geometry?.parameters?.depth||1)/2+.5));
+    if(d<34&&d>1.35){
+      // The creature is faster than the player and follows continuously nearby.
+      const chaseSpeed=5.15,nx=m.position.x+dx/d*chaseSpeed*dt,nz=m.position.z+dz/d*chaseSpeed*dt;
+      const blockedAt=(x,z)=>scene.children.some(o=>o.userData.solid&&Math.abs(x-o.position.x)<((o.geometry?.parameters?.width||1)/2+.65)&&Math.abs(z-o.position.z)<((o.geometry?.parameters?.depth||1)/2+.65));
+      // Slide along obstacles instead of stopping completely at a wall.
       if(!blockedAt(nx,m.position.z))m.position.x=nx;
       if(!blockedAt(m.position.x,nz))m.position.z=nz;
     }
     m.position.y=Math.abs(Math.sin(performance.now()*.006))*.08;
     m.rotation.y=Math.atan2(dx,dz);
+    if(d<1.35 && started && !storySequence){
+      started=false;
+      cutsceneWalking=false;
+      storySequence=null;
+      showStory("Тебя поймали…","Монстр догнал тебя в пещере. Попробуй снова — двигайся быстрее и обходи препятствия.","Начать заново");
+      setHint("Монстр настиг тебя.");
+    }
   }
   sendTimer+=dt;
   if(ws?.readyState===WebSocket.OPEN&&sendTimer>0.08){

@@ -162,6 +162,7 @@ let clueCount = 0;
 let storySequence = null;
 let storyIndex = 0;
 let cutsceneWalking = false;
+let doorIntroActive = false;
 let companions = [];
 let ws = null;
 let playerId = "local";
@@ -397,7 +398,17 @@ function interact(){
     if(door && !door.userData.isOpen){
       door.userData.isOpen=true;
       door.userData.targetRotation=-1.45;
-      setHint("🚪 Дверь открыта. Теперь пройди через неё.");
+      doorIntroActive=true;
+      cutsceneWalking=true;
+      storySequence=[
+        {title:"Звонок после уроков",text:"Звенит последний звонок. В классе становится тихо, и вы собираете вещи."},
+        {title:"Даня",text:"«Не торопитесь. Сначала выйдем из кабинета, потом переоденемся и встретимся у выхода»."},
+        {title:"Боря",text:"«Только бы охрана опять не остановила нас в коридоре… Держимся вместе»."},
+        {title:"Выход из кабинета",text:"Дверь медленно открывается. Вы выходите в школьный коридор. Теперь можно идти дальше."}
+      ];
+      storyIndex=0;
+      showStory(storySequence[0].title,storySequence[0].text,"Далее");
+      setHint("Сцена: выход из кабинета.");
     } else {
       setHint("Выйди из класса через открытую дверь.");
     }
@@ -477,7 +488,13 @@ document.querySelector("#start-button").addEventListener("click",()=>{
     }
     storyIndex++;
     if(storyIndex<storySequence.length)showStory(storySequence[storyIndex].title,storySequence[storyIndex].text,"Далее");
-    else if(zone==="school"){
+    else if(doorIntroActive){
+      doorIntroActive=false;
+      cutsceneWalking=false;
+      storySequence=null;
+      hideStory();
+      setHint("Вы вышли из кабинета. Иди к выходу из школы.");
+    } else if(zone==="school"){
       cutsceneWalking=true;storySequence=null;zone="exterior";buildExterior();
       storySequence=[
        {title:"Школьный двор",text:"Дверь за вами закрывается. На улице уже вечер. Даня ждёт у ступенек, а Боря поправляет рюкзак."},

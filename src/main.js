@@ -1,9 +1,8 @@
 import * as THREE from "three";
 import "./style.css";
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
+// Firebase загружается отдельно от игрового движка.
+// Если сеть не может открыть gstatic.com, одиночная игра всё равно запускается.
 const firebaseConfig = {
   apiKey: "AIzaSyD3Er2iVYH6G5vj3YdF6Cj34EJXIXyEiiU",
   authDomain: "chatly-19613.firebaseapp.com",
@@ -13,9 +12,6 @@ const firebaseConfig = {
   appId: "1:1080401916394:web:a7fb0c1c5807d0744c8293",
   measurementId: "G-N7J83W8FK7"
 };
-const firebaseApp = initializeApp(firebaseConfig);
-const chatlyAuth = getAuth(firebaseApp);
-const chatlyDb = getFirestore(firebaseApp);
 let chatlyUser = null;
 let chatlyUsername = "";
 const loginUrl = new URL("https://dimonix-developer.github.io/chatly-id/");
@@ -23,38 +19,58 @@ loginUrl.searchParams.set("returnUrl", location.href);
 const loginLink = document.querySelector("#chatly-login");
 if (loginLink) loginLink.href = loginUrl.href;
 
-onAuthStateChanged(chatlyAuth, async user => {
-  chatlyUser = user;
-  chatlyUsername = "";
+async function initializeChatlyAuth() {
   const profileLabel = document.querySelector("#chatly-profile");
   const joinButton = document.querySelector("#join-button");
-  if (!user) {
-    profileLabel.textContent = "Не выполнен вход";
-    joinButton.disabled = true;
-    loginLink.textContent = "Войти через Chatly ID";
-    return;
-  }
-  profileLabel.textContent = "Загружаем профиль…";
   try {
-    const profileSnap = await getDoc(doc(chatlyDb, "users", user.uid));
-    const username = profileSnap.exists() ? profileSnap.data().username : "";
-    if (typeof username === "string" && /^[A-Za-z0-9_]{3,20}$/.test(username)) {
-      chatlyUsername = username;
-      profileLabel.textContent = "@" + username;
-      loginLink.textContent = "Аккаунт Chatly ID подключён";
-      joinButton.disabled = false;
-    } else {
-      profileLabel.textContent = "Профиль Chatly ID не найден";
-      joinButton.disabled = true;
-      setHint("Не удалось получить игровой ник из профиля Chatly ID.");
-    }
+    const [appModule, authModule, firestoreModule] = await Promise.all([
+      import(/* @vite-ignore */ "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js"),
+      import(/* @vite-ignore */ "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js"),
+      import(/* @vite-ignore */ "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js")
+    ]);
+    const firebaseApp = appModule.initializeApp(firebaseConfig);
+    const chatlyAuth = authModule.getAuth(firebaseApp);
+    const chatlyDb = firestoreModule.getFirestore(firebaseApp);
+
+    authModule.onAuthStateChanged(chatlyAuth, async user => {
+      chatlyUser = user;
+      chatlyUsername = "";
+      if (!user) {
+        if (profileLabel) profileLabel.textContent = "Не выполнен вход";
+        if (joinButton) joinButton.disabled = true;
+        if (loginLink) loginLink.textContent = "Войти через Chatly ID";
+        return;
+      }
+      if (profileLabel) profileLabel.textContent = "Загружаем профиль…";
+      try {
+        const profileSnap = await firestoreModule.getDoc(
+          firestoreModule.doc(chatlyDb, "users", user.uid)
+        );
+        const username = profileSnap.exists() ? profileSnap.data().username : "";
+        if (typeof username === "string" && /^[A-Za-z0-9_]{3,20}$/.test(username)) {
+          chatlyUsername = username;
+          if (profileLabel) profileLabel.textContent = "@" + username;
+          if (loginLink) loginLink.textContent = "Аккаунт Chatly ID подключён";
+          if (joinButton) joinButton.disabled = false;
+        } else {
+          if (profileLabel) profileLabel.textContent = "Профиль Chatly ID не найден";
+          if (joinButton) joinButton.disabled = true;
+          setHint("Не удалось получить игровой ник из профиля Chatly ID.");
+        }
+      } catch (error) {
+        if (profileLabel) profileLabel.textContent = "Не удалось загрузить Chatly ID";
+        if (joinButton) joinButton.disabled = true;
+        setHint("Ошибка доступа к профилю Chatly ID. Проверь подключение.");
+        console.error("Chatly ID profile error:", error);
+      }
+    });
   } catch (error) {
-    profileLabel.textContent = "Не удалось загрузить Chatly ID";
-    joinButton.disabled = true;
-    setHint("Ошибка доступа к профилю Chatly ID. Проверь подключение.");
-    console.error("Chatly ID profile error:", error);
+    if (profileLabel) profileLabel.textContent = "Chatly ID временно недоступен";
+    if (joinButton) joinButton.disabled = true;
+    console.warn("Chatly ID не загрузился; одиночная игра доступна:", error);
   }
-});
+}
+void initializeChatlyAuth();
 
 const root = document.querySelector("#game");
 const scene = new THREE.Scene();

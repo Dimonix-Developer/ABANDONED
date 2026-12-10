@@ -42,7 +42,15 @@ npm run server
 ```
 The prototype defaults to `ws://localhost:8080`. For internet play, deploy `server/server.js` to a WebSocket-capable Node host and enter its WSS address in the game menu. GitHub Pages alone cannot host the WebSocket server.
 
-## Android
+## Install as an app (PWA)
+The website includes a web app manifest, offline shell cache, and landscape preference.
+- **Android:** open the game in Chrome, open the browser menu, and choose **Install app** / **Add to Home screen**.
+- **Windows:** open the game in Chrome or Edge and use the install icon in the address bar, or Menu → Apps → Install this site as an app.
+- **iPhone/iPad:** open in Safari → Share → Add to Home Screen. iOS may not allow forced landscape locking; rotate the device manually.
+
+The in-game **Установить ABANDONED** button appears when the browser supports the install prompt.
+
+## Android APK
 Install Android Studio and the Android SDK, then:
 ```bash
 npm install

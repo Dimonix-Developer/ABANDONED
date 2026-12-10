@@ -64,3 +64,17 @@ canvas{display:block;width:100%;height:100%;outline:0}
 @media(orientation:landscape) and (pointer:coarse){#touch-controls{left:max(12px,env(safe-area-inset-left));bottom:0}#hint{bottom:max(12px,env(safe-area-inset-bottom))}}
 @media(max-height:520px) and (orientation:landscape){.joystick{width:116px;height:116px}.joystick-ring{width:104px;height:104px}#interact-touch{min-height:42px;margin-bottom:12px}.topbar{padding:8px 16px}.objective{top:52px}.chat{bottom:8px}}
 @media(min-width:900px) and (hover:hover) and (pointer:fine){#touch-controls{display:none!important}}
+
+
+/* Cinematic letterbox for story sequences and outdoor transitions. */
+#hud.cinematic::before,#hud.cinematic::after{
+  content:"";position:absolute;left:0;right:0;height:clamp(22px,5.5vh,58px);
+  z-index:6;pointer-events:none;background:linear-gradient(180deg,#02050beF,#02050bD9);
+  box-shadow:0 3px 24px #0008;animation:cinema-in .45s ease both;
+}
+#hud.cinematic::before{top:0}
+#hud.cinematic::after{bottom:0;transform:rotate(180deg)}
+@keyframes cinema-in{from{opacity:0;height:0}to{opacity:1;height:clamp(22px,5.5vh,58px)}}
+#hud.cinematic .topbar{opacity:.55}
+#hud.cinematic .objective{opacity:.72}
+@media(prefers-reduced-motion:reduce){#hud.cinematic::before,#hud.cinematic::after{animation:none}}

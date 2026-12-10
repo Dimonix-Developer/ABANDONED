@@ -239,16 +239,21 @@ function clearZone() {
 }
 function zoneBox(x,y,z,sx,sy,sz,material) { const o=box(x,y,z,sx,sy,sz,material); o.userData.zoneObject=true; return o; }
 function makeDesk(x,z) {
-  zoneBox(x,0.85,z,2.1,0.16,1.1,materials.wood);
-  zoneBox(x-0.8,0.42,z-0.36,0.12,0.85,0.12,materials.metal);
-  zoneBox(x+0.8,0.42,z-0.36,0.12,0.85,0.12,materials.metal);
-  zoneBox(x-0.8,0.42,z+0.36,0.12,0.85,0.12,materials.metal);
-  zoneBox(x+0.8,0.42,z+0.36,0.12,0.85,0.12,materials.metal);
-  // A chair tucked behind every desk.
-  zoneBox(x,0.52,z+1.05,0.82,0.12,0.78,materials.wood);
-  zoneBox(x,1.02,z+1.38,0.82,0.92,0.12,materials.wood);
-  for (const dx of [-0.29,0.29]) for (const dz of [0.78,1.31])
-    zoneBox(x+dx,0.26,z+dz,0.09,0.52,0.09,materials.metal);
+  const parts = [
+    zoneBox(x,0.85,z,2.1,0.16,1.1,materials.wood),
+    zoneBox(x-0.8,0.42,z-0.36,0.12,0.85,0.12,materials.metal),
+    zoneBox(x+0.8,0.42,z-0.36,0.12,0.85,0.12,materials.metal),
+    zoneBox(x-0.8,0.42,z+0.36,0.12,0.85,0.12,materials.metal),
+    zoneBox(x+0.8,0.42,z+0.36,0.12,0.85,0.12,materials.metal),
+    // Chair tucked behind every desk.
+    zoneBox(x,0.52,z+1.05,0.82,0.12,0.78,materials.wood),
+    zoneBox(x,1.02,z+1.38,0.82,0.92,0.12,materials.wood)
+  ];
+  for (const part of parts) part.userData.solid = true;
+  for (const dx of [-0.29,0.29]) for (const dz of [0.78,1.31]) {
+    const leg = zoneBox(x+dx,0.26,z+dz,0.09,0.52,0.09,materials.metal);
+    leg.userData.solid = true;
+  }
 }
 function createCompanion(x,z,color) {
  const g=new THREE.Group(),shirt=mat(color),pants=mat(0x263344),arms=[],legs=[];
@@ -283,7 +288,9 @@ function buildSchool() {
     zoneBox(side*16.65,4.9,z-1.95,0.16,3.2,0.12,materials.wood);
     zoneBox(side*16.65,4.9,z+1.95,0.16,3.2,0.12,materials.wood);
   }
-  zoneBox(-10,4,15,14,8,0.5,materials.wall); zoneBox(10,4,15,14,8,0.5,materials.wall);
+  const leftDoorWall=zoneBox(-10,4,15,14,8,0.5,materials.wall);
+  const rightDoorWall=zoneBox(10,4,15,14,8,0.5,materials.wall);
+  leftDoorWall.userData.solid=true; rightDoorWall.userData.solid=true;
   zoneBox(0,3.8,-14.7,7,0.3,0.1,materials.dark);
   for (const z of [-5,0,5]) for (const x of [-7,0,7]) makeDesk(x,z);
   zoneBox(0,1.5,-14.5,2.5,3,0.25,materials.wood);

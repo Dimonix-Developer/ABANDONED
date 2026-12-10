@@ -499,6 +499,7 @@ document.querySelector("#start-button").addEventListener("click",()=>{
     if(zone!=="school"){zone="school";clueCount=0;buildSchool();}
     started=true;hideStory();document.querySelector("#menu").classList.remove("hidden");
     touchControls?.classList.remove("hidden");
+    setHint("Выбери «Начать одиночную игру» или войди через Chatly ID для онлайна.");
     requestLandscape();
   } else if(zone==="cave"){hideStory();} else {
     zone="school";clueCount=0;buildSchool();hideStory();started=true;requestLandscape();

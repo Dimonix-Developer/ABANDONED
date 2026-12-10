@@ -291,7 +291,8 @@ function buildSchool() {
   zoneBox(5.2,1.55,24.5,.16,3.1,7.2,materials.wood);
   zoneBox(10.2,1.55,24.5,.16,3.1,7.2,materials.wood);
   zoneBox(7.7,1.55,28.1,5.1,3.1,.16,materials.wood);
-  zoneBox(7.7,1.55,20.9,5.1,3.1,.16,materials.wood);
+  zoneBox(6.1,1.55,20.9,1.8,3.1,.16,materials.wood);
+  zoneBox(9.3,1.55,20.9,1.8,3.1,.16,materials.wood);
   zoneBox(7.7,.52,25,3.6,.18,1.05,materials.wood);
   for(const x of [6.4,7.7,9]) {
     zoneBox(x,2.25,21.02,.08,.42,.08,materials.metal);
@@ -303,8 +304,10 @@ function buildSchool() {
     const panel=zoneBox(0,4.18,z,3.2,.06,.65,materials.glow);
     panel.material=new THREE.MeshStandardMaterial({color:0xe9f3ff,emissive:0x9ccfff,emissiveIntensity:.75});
   }
-  zoneBox(0,2.2,42.2,7.2,4.4,.22,materials.wall);
-  zoneBox(0,1.5,42.05,3.8,3,.18,materials.dark);
+  zoneBox(-3.2,2.2,42.2,.22,4.4,.22,materials.wall);
+  zoneBox(3.2,2.2,42.2,.22,4.4,.22,materials.wall);
+  zoneBox(0,4.3,42.2,6.6,.22,.22,materials.wall);
+  zoneBox(0,1.5,42.05,3.8,3,.12,materials.glow);
   zoneBox(0,1.05,39,5.2,1.9,1.1,materials.wood);
   for(const x of [-2.4,2.4]){
     const guard=new THREE.Group();
@@ -678,7 +681,7 @@ function animate(){
       friend.userData.legs?.forEach((leg,j)=>leg.rotation.x=j===0?-swing:swing);
     });
     const playerTargetZ=storyIndex<3?15.7:storyIndex<5?22.2:storyIndex<7?25.5:35;
-    const playerTargetX=storyIndex>=5&&storyIndex<7?5.7:0;
+    const playerTargetX=storyIndex>=5&&storyIndex<7?6.7:0;
     player.position.x=THREE.MathUtils.damp(player.position.x,playerTargetX,1.05,dt);
     player.position.z=THREE.MathUtils.damp(player.position.z,playerTargetZ,1.05,dt);
     if(storyIndex>=7){
@@ -686,7 +689,7 @@ function animate(){
       armL.material=torso.material;armR.material=torso.material;
       companions.forEach((friend,i)=>{
         const shirt=mat(i===0?0x536d86:0x6a6654);
-        friend.children.forEach((part,index)=>{if(index===0||index===1||index===2)part.material=shirt;});
+        friend.children.forEach((part,index)=>{if(index===0||index===2||index===3)part.material=shirt;});
       });
     }
     const walk=Math.sin(performance.now()*.009)*.42;

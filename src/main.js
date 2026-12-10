@@ -265,6 +265,8 @@ function createCompanion(x,z,color) {
  arms.push(part(new THREE.CapsuleGeometry(.12,.48,4,8),shirt,.43,1.18,0));
  legs.push(part(new THREE.CapsuleGeometry(.15,.48,4,8),pants,-.18,.42,0));
  legs.push(part(new THREE.CapsuleGeometry(.15,.48,4,8),pants,.18,.42,0));
+ const backpack=part(new THREE.BoxGeometry(.48,.58,.2),mat(0x263e5c),0,1.18,-.34);
+ backpack.visible=false;g.userData.backpack=backpack;
  g.position.set(x,0,z);g.userData.zoneObject=true;g.userData.arms=arms;g.userData.legs=legs;scene.add(g);return g;
 }
 function spawnCompanions(x,z){companions=[createCompanion(x-1.35,z,0x3e779d),createCompanion(x+1.35,z+.6,0x7d604b)];companions.forEach((g,i)=>{g.userData.npc=true;g.userData.followOffset=new THREE.Vector3(i===0?-1.8:1.8,0,-2.4-i*.5);g.userData.wanderSeed=i*2.7;});}
@@ -308,7 +310,8 @@ function buildSchool() {
   zoneBox(3.2,2.2,42.2,.22,4.4,.22,materials.wall);
   zoneBox(0,4.3,42.2,6.6,.22,.22,materials.wall);
   zoneBox(0,1.5,42.05,3.8,3,.12,materials.glow);
-  zoneBox(0,1.05,39,5.2,1.9,1.1,materials.wood);
+  zoneBox(-1.65,1.05,39,1.8,1.9,1.1,materials.wood);
+  zoneBox(1.65,1.05,39,1.8,1.9,1.1,materials.wood);
   for(const x of [-2.4,2.4]){
     const guard=new THREE.Group();
     const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.72,4,9),mat(0x26384b));body.position.y=1.1;guard.add(body);
@@ -671,16 +674,17 @@ function animate(){
     lamp.intensity = 2.25 + Math.sin(performance.now() * 0.004) * 0.12;
   }
   if(cutsceneWalking&&zone==="school"){
-    const pathZ=storyIndex<3?10.2:storyIndex<5?22.5:storyIndex<7?25.5:35;
+    const pathZ=storyIndex<3?10.2:storyIndex<5?22.5:storyIndex<7?25.5:storyIndex===8?41:35;
     const pathX=storyIndex>=5&&storyIndex<7?7.4:0;
     companions.forEach((friend,i)=>{
       friend.position.lerp(new THREE.Vector3(pathX+(i===0?-1.5:1.5),0,pathZ+i*.65),1-Math.exp(-dt*1.15));
+      if(friend.userData.backpack)friend.userData.backpack.visible=storyIndex>=5;
       friend.rotation.y=0;
       const swing=Math.sin(performance.now()*.009+i)*.48;
       friend.userData.arms?.forEach((arm,j)=>arm.rotation.x=j===0?swing:-swing);
       friend.userData.legs?.forEach((leg,j)=>leg.rotation.x=j===0?-swing:swing);
     });
-    const playerTargetZ=storyIndex<3?15.7:storyIndex<5?22.2:storyIndex<7?25.5:35;
+    const playerTargetZ=storyIndex<3?15.7:storyIndex<5?22.2:storyIndex<7?25.5:storyIndex===8?41:35;
     const playerTargetX=storyIndex>=5&&storyIndex<7?6.7:0;
     player.position.x=THREE.MathUtils.damp(player.position.x,playerTargetX,1.05,dt);
     player.position.z=THREE.MathUtils.damp(player.position.z,playerTargetZ,1.05,dt);

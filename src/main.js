@@ -277,8 +277,9 @@ function buildSchool() {
   zoneBox(-3.15,2.1,14.72,.35,4.2,.55,materials.wood);
   zoneBox(3.15,2.1,14.72,.35,4.2,.55,materials.wood);
   zoneBox(0,4.15,14.72,6.6,.35,.55,materials.wood);
-  const door=zoneBox(0,2,14.68,5.7,3.8,.12,materials.wood);
-  door.material=new THREE.MeshStandardMaterial({color:0x68452e,roughness:.72});scene.userData.classDoor=door;
+  const doorPivot=new THREE.Group();doorPivot.position.set(-2.82,0,14.68);doorPivot.userData.isOpen=false;doorPivot.userData.targetRotation=0;
+  const door=new THREE.Mesh(new THREE.BoxGeometry(5.64,3.8,.16),new THREE.MeshStandardMaterial({color:0x68452e,roughness:.72}));
+  door.position.set(2.82,2,.02);door.castShadow=true;door.receiveShadow=true;doorPivot.add(door);scene.add(doorPivot);scene.userData.classDoor=doorPivot;
   const doorGlow=zoneBox(0,.08,13.7,2.8,.06,.22,materials.glow);
   doorGlow.material=new THREE.MeshStandardMaterial({color:0x8bd0ff,emissive:0x3b9bdb,emissiveIntensity:1.4});
   // Scattered school supplies on the nearest desks.
@@ -367,7 +368,8 @@ function setHint(t){document.querySelector("#hint").textContent=t||"";}
 function distanceTo(x,z){return Math.hypot(player.position.x-x,player.position.z-z);}
 function interact(){
   if(!started)return;
-  if(zone==="school" && distanceTo(0,11.5)<3){if(scene.userData.classDoor)scene.userData.classDoor.rotation.y=-1.25;
+  if(zone==="school" && distanceTo(0,11.5)<3){
+    if(scene.userData.classDoor){scene.userData.classDoor.userData.isOpen=true;scene.userData.classDoor.userData.targetRotation=-1.45;}
     storySequence=[
       {title:"После последнего урока",text:"Звенит звонок. Даня подхватывает рюкзак: «Ну что, идём? До старой пещеры всего ничего». Боря оглядывается на пустой класс."},
       {title:"Дорога к окраине",text:"Вы втроём выходите из школы и идёте по тихой дороге. Даня рассказывает легенду о старом тоннеле, а Боря всё чаще смотрит назад."},
@@ -512,7 +514,8 @@ function animate(){
     const nextX=THREE.MathUtils.clamp(player.position.x+v.x*speed*dt,-12,12);
     const nextZ=THREE.MathUtils.clamp(player.position.z+v.z*speed*dt,zone==="school"?-12:zone==="exterior"?-12:-21,zone==="school"?13:zone==="exterior"?78:104);
     if(zone==="cave"||zone==="school"||zone==="exterior"){
-      const blocked=scene.children.some(o=>o.userData.solid && Math.abs(nextX-o.position.x)<((o.geometry?.parameters?.width||1)/2+.55) && Math.abs(nextZ-o.position.z)<((o.geometry?.parameters?.depth||1)/2+.55));
+      let blocked=scene.children.some(o=>o.userData.solid && Math.abs(nextX-o.position.x)<((o.geometry?.parameters?.width||1)/2+.55) && Math.abs(nextZ-o.position.z)<((o.geometry?.parameters?.depth||1)/2+.55));
+      if(zone==="school"&&!scene.userData.classDoor?.userData.isOpen&&Math.abs(nextZ-14.68)<.72&&Math.abs(nextX)<2.95)blocked=true;
       if(!blocked){player.position.x=nextX;player.position.z=nextZ;}
     } else {player.position.x=nextX;player.position.z=nextZ;}
     player.rotation.y = Math.atan2(v.x, v.z);
@@ -523,19 +526,38 @@ function animate(){
     legL.rotation.x *= 0.82; legR.rotation.x *= 0.82;
   }
   document.querySelector("#hud")?.classList.toggle("cinematic",cutsceneWalking);
-  const landscapeCamera = innerWidth > innerHeight;
-  const target=new THREE.Vector3(player.position.x, landscapeCamera ? 3.65 : 4.5, player.position.z+(landscapeCamera ? 7.5 : 9.2));
+  const landscapeCamera=innerWidth>innerHeight;
+  let target,look;
+  if(cutsceneWalking&&storySequence){
+    const shot=storyIndex%4,side=shot===0?-1:shot===1?1:shot===2?-.7:.7;
+    const distance=shot===0?10:shot===1?7:shot===2?8:6;
+    const height=shot===0?6.2:shot===1?3.2:shot===2?4.8:3.5;
+    target=new THREE.Vector3(player.position.x+side*distance,height,player.position.z+(shot===0?distance:shot===1?distance*.45:-distance*.8));
+    look=new THREE.Vector3(player.position.x,1.25,player.position.z+(shot===0?1:shot===1?-.7:2.4));
+    camera.fov=shot===0?58:shot===1?48:54;
+  }else{
+    target=new THREE.Vector3(player.position.x,landscapeCamera?3.65:4.5,player.position.z+(landscapeCamera?7.5:9.2));
+    look=new THREE.Vector3(player.position.x,1.2,player.position.z-1.5);
+    camera.fov=landscapeCamera?68:76;
+  }
   camera.position.lerp(target,1-Math.pow(0.001,dt));
-  camera.fov = landscapeCamera ? 68 : 76;
-  camera.updateProjectionMatrix();
-  camera.lookAt(player.position.x,1.2,player.position.z-1.5);
-  if(zone==="school"&&started&&distanceTo(0,11.5)<3)setHint("🚪 Выход из класса — нажми E");
+  camera.updateProjectionMatrix();camera.lookAt(look);
+  if(zone==="school"&&started&&distanceTo(0,11.5)<3)setHint(scene.userData.classDoor?.userData.isOpen?"🚪 Дверь открыта — выходи":"🚪 Закрытая дверь — нажми «Действие»");
   else if(zone==="cave"&&clueCount<3){const near=[[-8,7],[8,29],[-8,51]].find(([x,z])=>distanceTo(x,z)<3);if(near)setHint("✨ Подсказка рядом — нажми E, чтобы изучить");}
   if (zone === "cave") {
     lamp.position.set(player.position.x, 2.8, player.position.z);
     lamp.intensity = 2.25 + Math.sin(performance.now() * 0.004) * 0.12;
   }
-  if(cutsceneWalking&&zone==="school"){companions.forEach((friend,i)=>friend.position.lerp(new THREE.Vector3(i===0?-1.2:1.2,0,10.2+i*.4),1-Math.exp(-dt*.75)));}
+  if(cutsceneWalking&&zone==="school"){
+    companions.forEach((friend,i)=>{
+      friend.position.lerp(new THREE.Vector3(i===0?-1.2:1.2,0,10.2+i*.4),1-Math.exp(-dt*1.1));
+      friend.rotation.y=Math.PI;
+    });
+  }
+  if(scene.userData.classDoor){
+    const door=scene.userData.classDoor;
+    door.rotation.y=THREE.MathUtils.damp(door.rotation.y,door.userData.targetRotation||0,5,dt);
+  }
   if(cutsceneWalking&&zone==="exterior"){
     player.position.z=Math.min(24,player.position.z+dt*1.45);
     companions.forEach((friend,i)=>friend.position.lerp(new THREE.Vector3(player.position.x+(i===0?-1.7:1.7),0,player.position.z+1.8+i*.5),1-Math.exp(-dt*1.8)));

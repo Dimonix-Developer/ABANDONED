@@ -244,7 +244,7 @@ function createCompanion(x,z,color) {
  part(new THREE.CapsuleGeometry(.15,.48,4,8),pants,.18,.42,0);
  g.position.set(x,0,z);g.userData.zoneObject=true;scene.add(g);return g;
 }
-function spawnCompanions(x,z){companions=[createCompanion(x-1.35,z,0x3e779d),createCompanion(x+1.35,z+.6,0x7d604b)];}
+function spawnCompanions(x,z){companions=[createCompanion(x-1.35,z,0x3e779d),createCompanion(x+1.35,z+.6,0x7d604b)];companions.forEach((g,i)=>{g.userData.npc=true;g.userData.followOffset=new THREE.Vector3(i===0?-1.8:1.8,0,2.4+i*.5);g.userData.wanderSeed=i*2.7;});}
 function buildSchool() {
   clearZone(); scene.background.set(0x9aa9b9); scene.fog = new THREE.Fog(0x9aa9b9,24,65);
   sun.intensity = 2.4; fillLight.intensity = 0.42;
@@ -274,7 +274,13 @@ function buildSchool() {
   zoneBox(0,4.7,-14.68,9.5,2.15,0.12,mat(0x173b36));
   zoneBox(0,3.58,-14.55,9.8,0.12,0.32,materials.metal);
   sphere(0,6.35,-14.55,0.42,mat(0xd7d5c9));
-  zoneBox(0,0.05,-10.5,3.2,0.1,0.2,materials.glow);
+  zoneBox(-3.15,2.1,14.72,.35,4.2,.55,materials.wood);
+  zoneBox(3.15,2.1,14.72,.35,4.2,.55,materials.wood);
+  zoneBox(0,4.15,14.72,6.6,.35,.55,materials.wood);
+  const door=zoneBox(0,2,14.68,5.7,3.8,.12,materials.wood);
+  door.material=new THREE.MeshStandardMaterial({color:0x68452e,roughness:.72});scene.userData.classDoor=door;
+  const doorGlow=zoneBox(0,.08,13.7,2.8,.06,.22,materials.glow);
+  doorGlow.material=new THREE.MeshStandardMaterial({color:0x8bd0ff,emissive:0x3b9bdb,emissiveIntensity:1.4});
   // Scattered school supplies on the nearest desks.
   for (const [x,z] of [[-7,-5],[0,0],[7,5]]) {
     zoneBox(x-0.35,0.98,z,0.38,0.06,0.48,mat(0x314d70));
@@ -283,14 +289,40 @@ function buildSchool() {
   lamp.intensity=0;
   player.position.set(0,0,7);
   spawnCompanions(-2.2,7.8);
-  setObjective("Задача: подойди к двери класса и нажми E.");
+  setObjective("Задача: выйди из класса через дверь. Подойди к выходу и нажми E.");
+}
+function buildExterior(){
+ clearZone();scene.background.set(0x9bb7cb);scene.fog=new THREE.Fog(0x9bb7cb,45,145);sun.intensity=2.8;fillLight.intensity=.7;lamp.intensity=0;
+ const grass=mat(0x526b4c),asphalt=mat(0x343b43),concrete=mat(0x777b7b);
+ zoneBox(0,-.28,38,100,.55,112,grass);zoneBox(0,-.02,23,9,.12,90,asphalt);
+ for(const x of [-4.7,4.7])zoneBox(x,.02,23,.16,.03,90,mat(0xe4d9a8));
+ zoneBox(0,5,-12,34,10,1.2,materials.wall);zoneBox(0,10.1,-12,35,.45,1.5,materials.wood);
+ for(const x of [-13,-8,-3,3,8,13]){
+  const win=zoneBox(x,5.8,-11.35,2.7,2.6,.12,materials.glow);win.material=new THREE.MeshPhysicalMaterial({color:0x9dc9e8,roughness:.2,transparent:true,opacity:.48});
+  zoneBox(x,5.8,-11.25,.12,2.8,.18,materials.metal);zoneBox(x,5.8,-11.25,2.8,.12,.18,materials.metal);
+ }
+ zoneBox(0,1.25,-11,5.2,2.5,.7,materials.wood);for(let i=0;i<4;i++)zoneBox(0,.18+i*.22,-8.7+i*.65,7-i*.5,.25,.8,concrete);
+ for(const side of [-1,1]){
+  for(let z=-2;z<76;z+=8){zoneBox(side*12,1.05,z,.18,2.1,.18,materials.metal);zoneBox(side*12,1.9,z,.22,.12,.22,materials.wood);}
+  for(let z=2;z<74;z+=8)zoneBox(side*12,1.15,z+4,.18,.16,8,materials.wood);
+  for(let z=5;z<70;z+=13){
+   zoneBox(side*7,.55,z,2.6,.18,.65,materials.wood);zoneBox(side*7,.95,z-.25,2.6,.75,.14,materials.wood);
+   zoneBox(side*(17+Math.random()*3),1.5,z,.42,3,.42,materials.wood);
+   const crown=sphere(side*(17+Math.random()*3),4,z,2.1,mat(0x36563b));crown.scale.set(1,1.25,1);
+  }
+  for(let z=0;z<66;z+=18){zoneBox(side*9,2.2,z,.12,4.4,.12,materials.metal);sphere(side*9,4.45,z,.34,materials.glow);}
+ }
+ for(const [x,z,r] of [[-25,74,13],[25,82,16],[0,92,18]]){const hill=sphere(x,2,z,r,mat(0x4c5946));hill.scale.set(1,.65,1.3);}
+ zoneBox(-3.4,2.3,88,.8,4.6,1.2,materials.rock);zoneBox(3.4,2.3,88,.8,4.6,1.2,materials.rock);zoneBox(0,4.55,88,7.6,.7,1.4,materials.rock);
+ const darkness=zoneBox(0,2.1,88,5.8,3.8,.15,materials.dark);darkness.material=new THREE.MeshBasicMaterial({color:0x05070a});
+ player.position.set(0,0,-5);spawnCompanions(-2,-7);setObjective("Задача: пройди через школьный двор, выйди на дорогу и доберись до входа в пещеру.");
 }
 function buildCave() {
  clearZone();companions=[];scene.background.set(0x080b12);scene.fog=new THREE.Fog(0x080b12,8,52);
  sun.intensity=.1;fillLight.intensity=.06;
- zoneBox(0,-.3,15,28,.6,120,materials.rock);
- for(const x of [-14,14]){const w=zoneBox(x,4,15,.6,8,120,materials.rock);w.userData.solid=true;}
- zoneBox(0,7,-45,28,1,.6,materials.rock);zoneBox(0,7,75,28,1,.6,materials.rock);
+ zoneBox(0,-.3,35,28,.6,170,materials.rock);
+ for(const x of [-14,14]){const w=zoneBox(x,4,35,.6,8,170,materials.rock);w.userData.solid=true;}
+ zoneBox(0,7,-50,28,1,.6,materials.rock);
  for(let i=0;i<100;i++){const x=(Math.random()-.5)*24,z=-42+Math.random()*112,r=.55+Math.random()*1.25;const rock=sphere(x,6.1+Math.random()*.8,z,r,materials.rock);rock.scale.set(1.3,.72,1.1);rock.userData.zoneObject=true;}
  for(let i=0;i<55;i++){const x=(Math.random()-.5)*23,z=-40+Math.random()*108,h=.7+Math.random()*1.9;const spike=new THREE.Mesh(new THREE.ConeGeometry(.3+Math.random()*.35,h,7),materials.rock);spike.position.set(x,7.05-h/2,z);spike.rotation.z=(Math.random()-.5)*.18;spike.castShadow=true;spike.receiveShadow=true;spike.userData.zoneObject=true;scene.add(spike);}
  // Alternating walls create a real winding labyrinth with narrow passages.
@@ -302,8 +334,18 @@ function buildCave() {
  for(const [x,z,r] of [[-8,3,2],[8,18,1.8],[-8,33,2.2],[8,48,1.8],[-8,63,2.1]]){const pool=new THREE.Mesh(new THREE.CircleGeometry(r,28),wet);pool.rotation.x=-Math.PI/2;pool.position.set(x,.012,z);pool.receiveShadow=true;pool.userData.zoneObject=true;scene.add(pool);}
  for(let i=0;i<10;i++){const rock=zoneBox(-4.5+i,.8+(i%3)*.55,-18,1.1,1.5+(i%3)*.9,1.1,materials.rock);rock.userData.solid=true;}
  const cluePositions=[[-8,7],[8,29],[-8,51]];
- for(const [x,z] of cluePositions){const crystal=sphere(x,.8,z,.46,materials.glow);crystal.userData.clue=true;crystal.userData.zoneObject=true;}
- const exit=zoneBox(0,1.5,68,4.5,3,.4,materials.glow);exit.userData.exit=true;
+  for(const [x,z] of cluePositions){
+    const beacon=zoneBox(x,.9,z,.18,1.8,.18,materials.glow);beacon.material=new THREE.MeshStandardMaterial({color:0x79d9ff,emissive:0x168acb,emissiveIntensity:2.2});
+    const crystal=sphere(x,1.9,z,.55,materials.glow);crystal.userData.clue=true;crystal.userData.zoneObject=true;
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.9,.055,8,28),materials.glow);ring.rotation.x=Math.PI/2;ring.position.set(x,.16,z);ring.userData.zoneObject=true;scene.add(ring);
+    const beaconLight=new THREE.PointLight(0x58caff,1.8,8);beaconLight.position.set(x,2.1,z);beaconLight.userData.zoneObject=true;scene.add(beaconLight);
+  }
+ const exitL=zoneBox(-2.9,2.5,68,.65,5,.9,materials.rock);exitL.userData.solid=true;
+ const exitR=zoneBox(2.9,2.5,68,.65,5,.9,materials.rock);exitR.userData.solid=true;
+ zoneBox(0,5.05,68,6.3,.75,.9,materials.rock);zoneBox(0,-.05,85,5.8,.12,36,materials.floor);
+ const outsideGlow=zoneBox(0,3.1,76,5.4,5.8,.08,materials.glow);outsideGlow.material=new THREE.MeshBasicMaterial({color:0xd9eaff});
+ const exit=zoneBox(0,1.2,72,5.2,2.2,.15,materials.glow);exit.material=new THREE.MeshBasicMaterial({color:0x8bd0ff,transparent:true,opacity:.12,side:THREE.DoubleSide});exit.userData.exit=true;
+ for(const x of [-5,5]){const b=zoneBox(x,2,85,.5,4,36,materials.rock);b.userData.solid=true;}
  const monster=new THREE.Group();monster.position.set(1,0,4);monster.userData.zoneObject=true;
  const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,1.2,5,10),materials.monster);body.position.y=1.35;body.castShadow=true;monster.add(body);
  sphere(0,2.45,0,.58,materials.monster,monster);sphere(-.2,2.5,.48,.1,materials.glow,monster);sphere(.2,2.5,.48,.1,materials.glow,monster);
@@ -325,7 +367,7 @@ function setHint(t){document.querySelector("#hint").textContent=t||"";}
 function distanceTo(x,z){return Math.hypot(player.position.x-x,player.position.z-z);}
 function interact(){
   if(!started)return;
-  if(zone==="school" && distanceTo(0,-10.5)<3){
+  if(zone==="school" && distanceTo(0,11.5)<3){if(scene.userData.classDoor)scene.userData.classDoor.rotation.y=-1.25;
     storySequence=[
       {title:"После последнего урока",text:"Звенит звонок. Даня подхватывает рюкзак: «Ну что, идём? До старой пещеры всего ничего». Боря оглядывается на пустой класс."},
       {title:"Дорога к окраине",text:"Вы втроём выходите из школы и идёте по тихой дороге. Даня рассказывает легенду о старом тоннеле, а Боря всё чаще смотрит назад."},
@@ -343,11 +385,11 @@ function interact(){
         return;
       }
     }
-    if(distanceTo(0,68)<4 && clueCount>=3){
+    if(distanceTo(0,72)<4 && clueCount>=3){
       showStory("Выход найден","Вы собрали все подсказки и нашли узкий проход наружу. Глава 1 завершена!","Сыграть снова");
       started=false; return;
     }
-    if(distanceTo(0,68)<4){setHint("Дальний выход пока закрыт. Сначала собери все 3 подсказки.");return;}
+    if(distanceTo(0,72)<4){setHint("Выход уже виден! Сначала собери все 3 подсказки.");return;}
     if(scene.userData.monster && distanceTo(scene.userData.monster.position.x,scene.userData.monster.position.z)<7){setHint("Монстр рядом! Уходи в боковой тоннель и продолжай путь.");return;}
   }
 }
@@ -405,13 +447,21 @@ document.querySelector("#start-button").addEventListener("click",()=>{
     storyIndex++;
     if(storyIndex<storySequence.length)showStory(storySequence[storyIndex].title,storySequence[storyIndex].text,"Далее");
     else if(zone==="school"){
+      cutsceneWalking=true;storySequence=null;zone="exterior";buildExterior();
+      storySequence=[
+       {title:"Школьный двор",text:"Дверь за вами закрывается. На улице уже вечер. Даня ждёт у ступенек, а Боря поправляет рюкзак."},
+       {title:"Дорога домой… почти",text:"Вы проходите мимо ограды, скамеек и фонарей. Вместо поворота домой Даня ведёт вас к старой дороге."},
+       {title:"За городом",text:"Асфальт сменяется грунтовой дорогой. Впереди виден склон, деревья и тёмный проём в скале."},
+       {title:"У входа в пещеру",text:"Вы остановились перед настоящим каменным проходом. Фонарь освещает мокрые стены. Пора заходить."}
+      ];storyIndex=0;showStory(storySequence[0].title,storySequence[0].text,"Далее");
+    } else if(zone==="exterior"){
       cutsceneWalking=false;storySequence=null;zone="cave";buildCave();
       storySequence=[
         {title:"Грохот позади!",text:"В глубине пещеры раздаётся грохот. Камни обрушились и закрыли вход. Боря: «Мы здесь заперты!»"},
         {title:"Кто-то в темноте",text:"Вдалеке мелькает высокая тень. Даня шепчет: «Это, наверное, просто эхо…» Но из темноты слышатся тяжёлые шаги."},
         {title:"Найти другой выход",text:"Теперь путь только вперёд. Ищите три подсказки, исследуйте боковые проходы и не теряйте друзей из виду."}
       ];storyIndex=0;showStory(storySequence[0].title,storySequence[0].text,"Далее");
-    } else {storySequence=null;hideStory();setHint("Исследуй длинный лабиринт. Ищи три подсказки и обходи боковые тоннели.");}
+    } else {cutsceneWalking=false;storySequence=null;hideStory();setHint("Исследуй лабиринт. Светящиеся маяки показывают места трёх подсказок.");}
     return;
   }
   if(!started){
@@ -457,9 +507,8 @@ function animate(){
     const v = new THREE.Vector3(smoothMove.x, 0, smoothMove.y);
     player.position.addScaledVector(v, speed * dt);
     const nextX=THREE.MathUtils.clamp(player.position.x+v.x*speed*dt,-12,12);
-    const nextZ=THREE.MathUtils.clamp(player.position.z+v.z*speed*dt,zone==="school"?-12:-21,zone==="school"?12:69);
-    if(zone==="cave"){
-      const blocked=scene.children.some(o=>o.userData.solid && Math.abs(nextX-o.position.x)<((o.geometry?.parameters?.width||1)/2+.55) && Math.abs(nextZ-o.position.z)<((o.geometry?.parameters?.depth||1)/2+.55));
+    const nextZ=THREE.MathUtils.clamp(player.position.z+v.z*speed*dt,zone==="school"?-12:zone==="exterior"?-12:-21,zone==="school"?13:zone==="exterior"?78:104);
+    if(zone==="cave"||zone==="school"||zone==="exterior"){\n      const blocked=scene.children.some(o=>o.userData.solid && Math.abs(nextX-o.position.x)<((o.geometry?.parameters?.width||1)/2+.55) && Math.abs(nextZ-o.position.z)<((o.geometry?.parameters?.depth||1)/2+.55));
       if(!blocked){player.position.x=nextX;player.position.z=nextZ;}
     } else {player.position.x=nextX;player.position.z=nextZ;}
     player.rotation.y = Math.atan2(v.x, v.z);
@@ -475,12 +524,26 @@ function animate(){
   camera.fov = landscapeCamera ? 68 : 76;
   camera.updateProjectionMatrix();
   camera.lookAt(player.position.x,1.2,player.position.z-1.5);
+  if(zone==="school"&&started&&distanceTo(0,11.5)<3)setHint("🚪 Выход из класса — нажми E");
+  else if(zone==="cave"&&clueCount<3){const near=[[-8,7],[8,29],[-8,51]].find(([x,z])=>distanceTo(x,z)<3);if(near)setHint("✨ Подсказка рядом — нажми E, чтобы изучить");}
   if (zone === "cave") {
     lamp.position.set(player.position.x, 2.8, player.position.z);
     lamp.intensity = 2.25 + Math.sin(performance.now() * 0.004) * 0.12;
   }
-  if(cutsceneWalking&&zone==="school"){
-    companions.forEach((friend,i)=>{friend.position.lerp(new THREE.Vector3(i===0?-1.2:1.2,0,-9.6+i*.4),1-Math.exp(-dt*.75));});
+  if(cutsceneWalking&&zone==="school"){companions.forEach((friend,i)=>friend.position.lerp(new THREE.Vector3(i===0?-1.2:1.2,0,10.2+i*.4),1-Math.exp(-dt*.75)));}
+  if(cutsceneWalking&&zone==="exterior"){
+    player.position.z=Math.min(24,player.position.z+dt*1.45);
+    companions.forEach((friend,i)=>friend.position.lerp(new THREE.Vector3(player.position.x+(i===0?-1.7:1.7),0,player.position.z+1.8+i*.5),1-Math.exp(-dt*1.8)));
+    if(player.position.z>=23.9)cutsceneWalking=false;
+  }
+  if(started&&!cutsceneWalking){
+    companions.forEach((friend,i)=>{
+      const offset=friend.userData.followOffset||new THREE.Vector3(i?1.8:-1.8,0,2.5);
+      const desired=new THREE.Vector3(player.position.x+offset.x,0,player.position.z+offset.z),dist=friend.position.distanceTo(desired);
+      if(dist>1.15){friend.position.lerp(desired,1-Math.exp(-dt*(dist>7?2.8:1.35)));friend.rotation.y=Math.atan2(desired.x-friend.position.x,desired.z-friend.position.z);}
+      else{const t=performance.now()*.0007+(friend.userData.wanderSeed||0);friend.position.x+=Math.sin(t)*dt*.12;friend.position.z+=Math.cos(t*1.2)*dt*.1;}
+      friend.position.y=Math.sin(performance.now()*.004+(friend.userData.wanderSeed||0))*.025;
+    });
   }
   if(zone==="cave"&&scene.userData.monster){
     const m=scene.userData.monster,dx=player.position.x-m.position.x,dz=player.position.z-m.position.z,d=Math.hypot(dx,dz);

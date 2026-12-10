@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import "./style.css";
 
 // Firebase загружается отдельно от игрового движка.
 // Если сеть не может открыть gstatic.com, одиночная игра всё равно запускается.

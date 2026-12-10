@@ -207,7 +207,7 @@ function createRemote(id,nickname){
   const head=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),materials.skin);head.position.y=1.85;g.add(head);
   scene.add(g);remotes.set(id,g);return g;
 }
-const MULTIPLAYER_SERVER = "wss://abandoned-game-server.onrender.com";
+const MULTIPLAYER_SERVER = "wss://abandoned-game-server-dimonix.onrender.com";
 function connectMultiplayer(){
   if (!chatlyUser || !chatlyUsername) {
     setHint("Сначала войди через Chatly ID — игровой ник берётся из профиля.");

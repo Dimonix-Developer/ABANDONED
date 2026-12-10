@@ -146,6 +146,8 @@ let hidden = false;
 let clueCount = 0;
 let storySequence = null;
 let storyIndex = 0;
+let cutsceneWalking = false;
+let companions = [];
 let ws = null;
 let playerId = "local";
 const remotes = new Map();
@@ -231,6 +233,18 @@ function makeDesk(x,z) {
   for (const dx of [-0.29,0.29]) for (const dz of [0.78,1.31])
     zoneBox(x+dx,0.26,z+dz,0.09,0.52,0.09,materials.metal);
 }
+function createCompanion(x,z,color) {
+ const g=new THREE.Group(), shirt=mat(color), pants=mat(0x263344);
+ const part=(geo,material,px,py,pz)=>{const o=new THREE.Mesh(geo,material);o.position.set(px,py,pz);o.castShadow=true;o.receiveShadow=true;g.add(o);};
+ part(new THREE.CapsuleGeometry(.34,.55,4,8),shirt,0,1.12,0);
+ part(new THREE.SphereGeometry(.29,14,12),materials.skin,0,1.83,0);
+ part(new THREE.CapsuleGeometry(.12,.48,4,8),shirt,-.43,1.18,0);
+ part(new THREE.CapsuleGeometry(.12,.48,4,8),shirt,.43,1.18,0);
+ part(new THREE.CapsuleGeometry(.15,.48,4,8),pants,-.18,.42,0);
+ part(new THREE.CapsuleGeometry(.15,.48,4,8),pants,.18,.42,0);
+ g.position.set(x,0,z);g.userData.zoneObject=true;scene.add(g);return g;
+}
+function spawnCompanions(x,z){companions=[createCompanion(x-1.35,z,0x3e779d),createCompanion(x+1.35,z+.6,0x7d604b)];}
 function buildSchool() {
   clearZone(); scene.background.set(0x9aa9b9); scene.fog = new THREE.Fog(0x9aa9b9,24,65);
   sun.intensity = 2.4; fillLight.intensity = 0.42;
@@ -268,60 +282,36 @@ function buildSchool() {
   }
   lamp.intensity=0;
   player.position.set(0,0,7);
+  spawnCompanions(-2.2,7.8);
   setObjective("Задача: подойди к двери класса и нажми E.");
 }
 function buildCave() {
-  clearZone(); scene.background.set(0x080b12); scene.fog = new THREE.Fog(0x080b12,7,34);
-  sun.intensity = 0.12; fillLight.intensity = 0.08;
-  zoneBox(0,-0.3,0,28,0.6,48,materials.rock);
-  zoneBox(-14,4,0,0.6,8,48,materials.rock); zoneBox(14,4,0,0.6,8,48,materials.rock);
-  zoneBox(0,7,-24,28,1,0.6,materials.rock);
-  // Jagged cave ceiling with stalactites and layered rock shelves.
-  for(let i=0;i<42;i++){
-    const x=(Math.random()-0.5)*23, z=(Math.random()-0.5)*42;
-    const r=0.55+Math.random()*1.35;
-    const rock=sphere(x,6.15+Math.random()*0.8,z,r,materials.rock);
-    rock.scale.set(1.3,0.72,1.1); rock.userData.zoneObject=true;
-  }
-  for(let i=0;i<19;i++){
-    const x=(Math.random()-0.5)*22, z=(Math.random()-0.5)*39;
-    const h=0.65+Math.random()*1.7;
-    const spike=new THREE.Mesh(new THREE.ConeGeometry(0.35+Math.random()*0.35,h,7),materials.rock);
-    spike.position.set(x,7.05-h/2,z); spike.rotation.z=(Math.random()-0.5)*0.18;
-    spike.castShadow=true; spike.receiveShadow=true; spike.userData.zoneObject=true; scene.add(spike);
-  }
-  // Low rock clusters and wet reflective patches on the cave floor.
-  for(let i=0;i<22;i++){
-    const x=(Math.random()-0.5)*23, z=(Math.random()-0.5)*40;
-    const pebble=sphere(x,0.02+Math.random()*0.12,z,0.25+Math.random()*0.55,materials.rock);
-    pebble.scale.set(1.5,0.35,0.9); pebble.userData.zoneObject=true;
-  }
-  const wetMaterial=new THREE.MeshStandardMaterial({color:0x263e50,metalness:0.22,roughness:0.16,transparent:true,opacity:0.72});
-  for(const [x,z,r] of [[-8,3,2.2],[7,-9,1.8],[-3,14,2.5],[8,17,1.4]]){
-    const pool=new THREE.Mesh(new THREE.CircleGeometry(r,28),wetMaterial);
-    pool.rotation.x=-Math.PI/2;pool.position.set(x,0.012,z);pool.receiveShadow=true;pool.userData.zoneObject=true;scene.add(pool);
-  }
-  for(let i=0;i<12;i++){
-    const x=(Math.random()-0.5)*20,z=-16+Math.random()*34;
-    const h=1.2+Math.random()*2.2;
-    const rock=zoneBox(x,h/2,z,0.7,h,0.7,materials.rock); rock.rotation.z=(Math.random()-0.5)*0.25;
-  }
-  // Rockfall blocks the way back
-  for(let i=0;i<8;i++) zoneBox(-3.2+i*0.9,0.8+(i%3)*0.55,-18,1.1,1.5+(i%3)*0.9,1.1,materials.rock);
-  // Three glowing clues
-  for(const [x,z] of [[-5,-3],[4,7],[0,16]]) {
-    const crystal=sphere(x,0.8,z,0.42,materials.glow); crystal.userData.clue=true; crystal.userData.zoneObject=true;
-  }
-  zoneBox(0,1.2,22,4,2.4,0.35,materials.glow);
-  // A distant, stylized creature silhouette
-  const monster=new THREE.Group(); monster.position.set(3,0,-8); monster.userData.zoneObject=true;
-  sphere(0,1.8,0,0.7,materials.monster,monster);
-  box(0,0.85,0,0.95,1.5,0.55,materials.monster,monster);
-  sphere(-0.22,1.9,0.58,0.09,materials.glow,monster); sphere(0.22,1.9,0.58,0.09,materials.glow,monster);
-  scene.add(monster); scene.userData.monster=monster;
-  player.position.set(0,0,-15);
-  lamp.intensity=2.1; lamp.distance=16; lamp.color.set(0xffb56b);
-  setObjective("Задача: путь назад закрыт. Найди 3 светящиеся подсказки и другой выход.");
+ clearZone();companions=[];scene.background.set(0x080b12);scene.fog=new THREE.Fog(0x080b12,8,52);
+ sun.intensity=.1;fillLight.intensity=.06;
+ zoneBox(0,-.3,15,28,.6,120,materials.rock);
+ for(const x of [-14,14]){const w=zoneBox(x,4,15,.6,8,120,materials.rock);w.userData.solid=true;}
+ zoneBox(0,7,-45,28,1,.6,materials.rock);zoneBox(0,7,75,28,1,.6,materials.rock);
+ for(let i=0;i<100;i++){const x=(Math.random()-.5)*24,z=-42+Math.random()*112,r=.55+Math.random()*1.25;const rock=sphere(x,6.1+Math.random()*.8,z,r,materials.rock);rock.scale.set(1.3,.72,1.1);rock.userData.zoneObject=true;}
+ for(let i=0;i<55;i++){const x=(Math.random()-.5)*23,z=-40+Math.random()*108,h=.7+Math.random()*1.9;const spike=new THREE.Mesh(new THREE.ConeGeometry(.3+Math.random()*.35,h,7),materials.rock);spike.position.set(x,7.05-h/2,z);spike.rotation.z=(Math.random()-.5)*.18;spike.castShadow=true;spike.receiveShadow=true;spike.userData.zoneObject=true;scene.add(spike);}
+ // Alternating walls create a real winding labyrinth with narrow passages.
+ const mazeWalls=[[-9,-3,10,1],[7,-3,12,1],[-7,10,14,1],[9,10,10,1],[-9,24,10,1],[7,24,12,1],[-7,38,14,1],[9,38,10,1],[-9,52,10,1],[7,52,12,1]];
+ for(const [x,z,w,d] of mazeWalls){const wall=zoneBox(x,2.1,z,w,4.2,d,materials.rock);wall.userData.solid=true;}
+ for(const [x,z,w,d] of [[-3,4,1,10],[3,17,1,10],[-3,31,1,10],[3,45,1,10],[-3,59,1,10]]){const wall=zoneBox(x,2.1,z,w,4.2,d,materials.rock);wall.userData.solid=true;}
+ for(const [x,z] of [[-10,15],[10,30],[-10,45],[10,60]]){const rock=sphere(x,.9,z,1.4,materials.rock);rock.scale.set(1.4,.8,1.1);rock.userData.zoneObject=true;}
+ const wet=new THREE.MeshStandardMaterial({color:0x263e50,metalness:.22,roughness:.16,transparent:true,opacity:.72});
+ for(const [x,z,r] of [[-8,3,2],[8,18,1.8],[-8,33,2.2],[8,48,1.8],[-8,63,2.1]]){const pool=new THREE.Mesh(new THREE.CircleGeometry(r,28),wet);pool.rotation.x=-Math.PI/2;pool.position.set(x,.012,z);pool.receiveShadow=true;pool.userData.zoneObject=true;scene.add(pool);}
+ for(let i=0;i<10;i++){const rock=zoneBox(-4.5+i,.8+(i%3)*.55,-18,1.1,1.5+(i%3)*.9,1.1,materials.rock);rock.userData.solid=true;}
+ const cluePositions=[[-8,7],[8,29],[-8,51]];
+ for(const [x,z] of cluePositions){const crystal=sphere(x,.8,z,.46,materials.glow);crystal.userData.clue=true;crystal.userData.zoneObject=true;}
+ const exit=zoneBox(0,1.5,68,4.5,3,.4,materials.glow);exit.userData.exit=true;
+ const monster=new THREE.Group();monster.position.set(1,0,4);monster.userData.zoneObject=true;
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,1.2,5,10),materials.monster);body.position.y=1.35;body.castShadow=true;monster.add(body);
+ sphere(0,2.45,0,.58,materials.monster,monster);sphere(-.2,2.5,.48,.1,materials.glow,monster);sphere(.2,2.5,.48,.1,materials.glow,monster);
+ for(const x of [-.32,.32]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.65,4,8),materials.monster);leg.position.set(x,.45,0);leg.castShadow=true;monster.add(leg);}
+ scene.add(monster);scene.userData.monster=monster;
+ player.position.set(0,0,-15);spawnCompanions(-1.6,-14);
+ lamp.intensity=2.2;lamp.distance=21;lamp.color.set(0xffb56b);
+ setObjective("Задача: пройди длинный лабиринт, найди 3 подсказки и отыщи дальний выход.");
 }
 function setObjective(text){const el=document.querySelector("#objective");el.textContent=text;el.classList.remove("hidden");}
 function showStory(title,text,button="Продолжить"){
@@ -336,18 +326,16 @@ function distanceTo(x,z){return Math.hypot(player.position.x-x,player.position.z
 function interact(){
   if(!started)return;
   if(zone==="school" && distanceTo(0,-10.5)<3){
-    zone="cave"; buildCave();
-    storySequence = [
-      {title:"45 минут спустя",text:"Даня: «Вот она. Старая пещера. Говорят, здесь есть заброшенный тоннель». Боря: «Мне это место совсем не нравится…»"},
-      {title:"У входа в пещеру",text:"Даня: «Да ладно, мы только заглянем внутрь». Вы включаете фонари и осторожно проходите дальше. С потолка сыплется мелкая пыль."},
-      {title:"Грохот!",text:"Позади раздаётся сильный грохот. Камни обрушились и перекрыли вход. Бóря: «Назад дороги нет. Нужно найти другой выход и держаться вместе»."}
+    storySequence=[
+      {title:"После последнего урока",text:"Звенит звонок. Даня подхватывает рюкзак: «Ну что, идём? До старой пещеры всего ничего». Боря оглядывается на пустой класс."},
+      {title:"Дорога к окраине",text:"Вы втроём выходите из школы и идёте по тихой дороге. Даня рассказывает легенду о старом тоннеле, а Боря всё чаще смотрит назад."},
+      {title:"У заброшенного входа",text:"Перед вами заросший склон и тёмный проход между скалами. Даня включает фонарь: «Держимся рядом. Если что — сразу назад»."},
+      {title:"Первый шаг внутрь",text:"Вы осторожно проходите глубже. Каменные стены становятся выше, а свет с улицы постепенно исчезает."}
     ];
-    storyIndex=0;
-    showStory(storySequence[0].title,storySequence[0].text,"Далее");
-    return;
+    storyIndex=0;cutsceneWalking=true;showStory(storySequence[0].title,storySequence[0].text,"Далее");return;
   }
   if(zone==="cave"){
-    const cluePositions=[[-5,-3],[4,7],[0,16]];
+    const cluePositions=[[-8,7],[8,29],[-8,51]];
     for(const [x,z] of cluePositions){
       if(distanceTo(x,z)<2.1){
         const clue=scene.children.find(o=>o.userData.clue && o.position.x===x && o.position.z===z);
@@ -355,11 +343,11 @@ function interact(){
         return;
       }
     }
-    if(distanceTo(0,22)<3 && clueCount>=3){
+    if(distanceTo(0,68)<4 && clueCount>=3){
       showStory("Выход найден","Вы собрали все подсказки и нашли узкий проход наружу. Глава 1 завершена!","Сыграть снова");
       started=false; return;
     }
-    if(distanceTo(0,22)<3){setHint("Проход закрыт. Сначала собери все 3 подсказки.");return;}
+    if(distanceTo(0,22)<3){setHint("Дальний выход пока закрыт. Сначала собери все 3 подсказки.");return;}
     if(distanceTo(3,-8)<4){setHint("Кажется, впереди кто-то есть. Держись подальше и двигайся осторожно.");return;}
   }
 }
@@ -415,11 +403,15 @@ function updateOrientationNotice() {
 document.querySelector("#start-button").addEventListener("click",()=>{
   if(storySequence){
     storyIndex++;
-    if(storyIndex<storySequence.length){
-      showStory(storySequence[storyIndex].title,storySequence[storyIndex].text,"Далее");
-    } else {
-      storySequence=null;hideStory();setHint("Исследуй пещеру. Найди три подсказки и другой выход.");
-    }
+    if(storyIndex<storySequence.length)showStory(storySequence[storyIndex].title,storySequence[storyIndex].text,"Далее");
+    else if(zone==="school"){
+      cutsceneWalking=false;storySequence=null;zone="cave";buildCave();
+      storySequence=[
+        {title:"Грохот позади!",text:"В глубине пещеры раздаётся грохот. Камни обрушились и закрыли вход. Боря: «Мы здесь заперты!»"},
+        {title:"Кто-то в темноте",text:"Вдалеке мелькает высокая тень. Даня шепчет: «Это, наверное, просто эхо…» Но из темноты слышатся тяжёлые шаги."},
+        {title:"Найти другой выход",text:"Теперь путь только вперёд. Ищите три подсказки, исследуйте боковые проходы и не теряйте друзей из виду."}
+      ];storyIndex=0;showStory(storySequence[0].title,storySequence[0].text,"Далее");
+    } else {storySequence=null;hideStory();setHint("Исследуй длинный лабиринт. Ищи три подсказки и обходи боковые тоннели.");}
     return;
   }
   if(!started){
@@ -464,8 +456,12 @@ function animate(){
     const speed = keys.has("ShiftLeft") ? 6.0 : 3.7;
     const v = new THREE.Vector3(smoothMove.x, 0, smoothMove.y);
     player.position.addScaledVector(v, speed * dt);
-    player.position.x = THREE.MathUtils.clamp(player.position.x, -12, 12);
-    player.position.z = THREE.MathUtils.clamp(player.position.z, zone === "school" ? -12 : -21, zone === "school" ? 12 : 21);
+    const nextX=THREE.MathUtils.clamp(player.position.x+v.x*speed*dt,-12,12);
+    const nextZ=THREE.MathUtils.clamp(player.position.z+v.z*speed*dt,zone==="school"?-12:-21,zone==="school"?12:69);
+    if(zone==="cave"){
+      const blocked=scene.children.some(o=>o.userData.solid && Math.abs(nextX-o.position.x)<((o.geometry?.parameters?.width||1)/2+.55) && Math.abs(nextZ-o.position.z)<((o.geometry?.parameters?.depth||1)/2+.55));
+      if(!blocked){player.position.x=nextX;player.position.z=nextZ;}
+    } else {player.position.x=nextX;player.position.z=nextZ;}
     player.rotation.y = Math.atan2(v.x, v.z);
     const swing = Math.sin(performance.now() * 0.012) * Math.min(0.35, smoothMove.length() * 0.35);
     armL.rotation.x = swing; armR.rotation.x = -swing; legL.rotation.x = -swing; legR.rotation.x = swing;
@@ -483,11 +479,14 @@ function animate(){
     lamp.position.set(player.position.x, 2.8, player.position.z);
     lamp.intensity = 2.25 + Math.sin(performance.now() * 0.004) * 0.12;
   }
+  if(cutsceneWalking&&zone==="school"){
+    companions.forEach((friend,i)=>{friend.position.lerp(new THREE.Vector3(i===0?-1.2:1.2,0,-9.6+i*.4),1-Math.exp(-dt*.75));});
+  }
   if(zone==="cave"&&scene.userData.monster){
-    const m=scene.userData.monster;
-    const d=distanceTo(m.position.x,m.position.z);
-    if(d<5){m.position.x+=(player.position.x-m.position.x)*dt*0.12;m.position.z+=(player.position.z-m.position.z)*dt*0.12;}
-    m.rotation.y=Math.atan2(player.position.x-m.position.x,player.position.z-m.position.z);
+    const m=scene.userData.monster,dx=player.position.x-m.position.x,dz=player.position.z-m.position.z,d=Math.hypot(dx,dz);
+    if(d<22&&d>1.1){const chaseSpeed=4.8;m.position.x+=dx/d*chaseSpeed*dt;m.position.z+=dz/d*chaseSpeed*dt;}
+    m.position.y=Math.abs(Math.sin(performance.now()*.006))*.08;
+    m.rotation.y=Math.atan2(dx,dz);
   }
   sendTimer+=dt;
   if(ws?.readyState===WebSocket.OPEN&&sendTimer>0.08){

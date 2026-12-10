@@ -153,7 +153,9 @@ const joystick = new THREE.Vector2();
 const smoothMove = new THREE.Vector2();
 const joystickBase = document.querySelector("#joystick");
 const joystickKnob = document.querySelector("#joystick-knob");
+const touchControls = document.querySelector("#touch-controls");
 let joystickPointer = null;
+if (touchControls && matchMedia("(pointer: coarse)").matches) touchControls.classList.remove("hidden");
 function updateJoystick(e) {
   const rect = joystickBase.getBoundingClientRect();
   const radius = rect.width * 0.34;
@@ -164,19 +166,26 @@ function updateJoystick(e) {
   joystick.set(x / radius, y / radius);
   joystickKnob.style.transform = `translate(${x}px, ${y}px)`;
 }
+if (joystickBase && joystickKnob) {
+joystickBase.addEventListener("contextmenu", e => e.preventDefault());
 joystickBase.addEventListener("pointerdown", e => {
-  e.preventDefault(); joystickPointer = e.pointerId;
-  joystickBase.setPointerCapture(e.pointerId); updateJoystick(e);
+  e.preventDefault();
+  joystickPointer = e.pointerId;
+  joystickBase.classList.add("is-active");
+  try { joystickBase.setPointerCapture(e.pointerId); } catch {}
+  updateJoystick(e);
 });
 joystickBase.addEventListener("pointermove", e => { if (e.pointerId === joystickPointer) updateJoystick(e); });
 function releaseJoystick(e) {
   if (e.pointerId !== joystickPointer) return;
   joystickPointer = null; joystick.set(0, 0);
-  joystickKnob.style.transform = "translate(0px, 0px)";
+  joystickBase?.classList.remove("is-active");
+  if (joystickKnob) joystickKnob.style.transform = "translate(0px, 0px)";
 }
 joystickBase.addEventListener("pointerup", releaseJoystick);
 joystickBase.addEventListener("pointercancel", releaseJoystick);
 joystickBase.addEventListener("lostpointercapture", releaseJoystick);
+}
 const player = new THREE.Group();
 scene.add(player);
 const torso = box(0,1.15,0,0.8,1.05,0.42,materials.player,player);
@@ -202,9 +211,23 @@ function buildSchool() {
   clearZone(); scene.background.set(0x9aa9b9); scene.fog = new THREE.Fog(0x9aa9b9,24,65);
   sun.intensity = 2.4; fillLight.intensity = 0.42;
   zoneBox(0,-0.25,0,34,0.5,30,materials.floor);
+  // A complete classroom ceiling, beams and soft ceiling lights.
+  zoneBox(0,8.15,0,34,0.45,30,materials.wall);
+  for (const z of [-10,-3,4,11]) zoneBox(0,7.88,z,33,0.12,0.18,materials.wood);
+  for (const z of [-8,1,9]) {
+    const panel = zoneBox(0,7.82,z,5.2,0.08,0.55,materials.glow);
+    panel.material = new THREE.MeshStandardMaterial({color:0xe8f5ff,emissive:0xa8d8ff,emissiveIntensity:0.65,roughness:0.35});
+  }
   zoneBox(0,4,-15,34,8,0.5,materials.wall);
   zoneBox(-17,4,0,0.5,8,30,materials.wall);
   zoneBox(17,4,0,0.5,8,30,materials.wall);
+  // Window frames and glass on both classroom sides.
+  for (const side of [-1,1]) for (const z of [-8,1,10]) {
+    const pane = zoneBox(side*16.72,4.9,z,0.08,3.0,3.7,materials.glow);
+    pane.material = new THREE.MeshPhysicalMaterial({color:0x9dc9e8,roughness:0.18,metalness:0.05,transparent:true,opacity:0.22});
+    zoneBox(side*16.65,4.9,z-1.95,0.16,3.2,0.12,materials.wood);
+    zoneBox(side*16.65,4.9,z+1.95,0.16,3.2,0.12,materials.wood);
+  }
   zoneBox(-10,4,15,14,8,0.5,materials.wall); zoneBox(10,4,15,14,8,0.5,materials.wall);
   zoneBox(0,3.8,-14.7,7,0.3,0.1,materials.dark);
   for (const z of [-5,0,5]) for (const x of [-7,0,7]) makeDesk(x,z);
@@ -320,16 +343,39 @@ document.querySelector("#chat-form").addEventListener("submit",e=>{
   if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:"chat",text}));else addChat("Вы: "+text);
   input.value="";
 });
+async function requestLandscape() {
+  try {
+    if (screen.orientation?.lock) await screen.orientation.lock("landscape");
+  } catch {}
+  updateOrientationNotice();
+}
+function updateOrientationNotice() {
+  const notice = document.querySelector("#rotate-screen");
+  const needsRotate = started && matchMedia("(pointer: coarse)").matches && innerHeight > innerWidth;
+  notice?.classList.toggle("hidden", !needsRotate);
+  document.body.classList.toggle("portrait-game", needsRotate);
+}
 document.querySelector("#start-button").addEventListener("click",()=>{
-  if(!started){if(zone!=="school"){zone="school";clueCount=0;buildSchool();}started=true;hideStory();document.querySelector("#menu").classList.remove("hidden");document.querySelector("#touch-controls").classList.remove("hidden");}
-  else if(zone==="cave"){hideStory();}else{zone="school";clueCount=0;buildSchool();hideStory();started=true;}
+  if(!started){
+    if(zone!=="school"){zone="school";clueCount=0;buildSchool();}
+    started=true;hideStory();document.querySelector("#menu").classList.remove("hidden");
+    touchControls?.classList.remove("hidden");
+    requestLandscape();
+  } else if(zone==="cave"){hideStory();} else {
+    zone="school";clueCount=0;buildSchool();hideStory();started=true;requestLandscape();
+  }
 });
 document.querySelector("#join-button").addEventListener("click",()=>{
   if (!chatlyUsername) { setHint("Для онлайн-игры войди через Chatly ID."); return; }
   document.querySelector("#menu").classList.add("hidden");
   connectMultiplayer();
 });
-document.querySelector("#solo-button").addEventListener("click",()=>{document.querySelector("#menu").classList.add("hidden");document.querySelector("#connection").textContent="Одиночная игра";});
+document.querySelector("#solo-button").addEventListener("click",()=>{
+  document.querySelector("#menu").classList.add("hidden");
+  document.querySelector("#connection").textContent="Одиночная игра";
+  touchControls?.classList.remove("hidden");
+  requestLandscape();
+});
 document.querySelector("#interact-touch").addEventListener("click",interact);
 addEventListener("keydown",e=>{keys.add(e.code);if(e.code==="KeyE")interact();});
 addEventListener("keyup",e=>keys.delete(e.code));
@@ -361,8 +407,11 @@ function animate(){
     armL.rotation.x *= 0.82; armR.rotation.x *= 0.82;
     legL.rotation.x *= 0.82; legR.rotation.x *= 0.82;
   }
-  const target=new THREE.Vector3(player.position.x,3.8,player.position.z+7.5);
+  const landscapeCamera = innerWidth > innerHeight;
+  const target=new THREE.Vector3(player.position.x, landscapeCamera ? 3.65 : 4.5, player.position.z+(landscapeCamera ? 7.5 : 9.2));
   camera.position.lerp(target,1-Math.pow(0.001,dt));
+  camera.fov = landscapeCamera ? 68 : 76;
+  camera.updateProjectionMatrix();
   camera.lookAt(player.position.x,1.2,player.position.z-1.5);
   if (zone === "cave") {
     lamp.position.set(player.position.x, 2.8, player.position.z);
@@ -381,5 +430,38 @@ function animate(){
   renderer.render(scene,camera);
 }
 animate();
-addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-if(matchMedia("(pointer: coarse)").matches)document.querySelector("#touch-controls").classList.remove("hidden");
+addEventListener("resize",()=>{
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
+  updateOrientationNotice();
+});
+screen.orientation?.addEventListener?.("change", updateOrientationNotice);
+addEventListener("orientationchange", updateOrientationNotice);
+if(matchMedia("(pointer: coarse)").matches) touchControls?.classList.remove("hidden");
+
+// Installable PWA on Android, Windows, macOS and supported desktop browsers.
+let installPrompt = null;
+const installButton = document.querySelector("#install-button");
+addEventListener("beforeinstallprompt", event => {
+  event.preventDefault(); installPrompt = event;
+  installButton?.classList.remove("hidden");
+});
+installButton?.addEventListener("click", async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null;
+  installButton.classList.add("hidden");
+});
+addEventListener("appinstalled", () => {
+  installButton?.classList.add("hidden");
+  setHint("ABANDONED установлена на устройство.");
+});
+document.querySelector("#fullscreen-button")?.addEventListener("click", async () => {
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+    else await document.exitFullscreen();
+  } catch { setHint("Полный экран недоступен в этом браузере."); }
+});
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(err => console.warn("PWA offline cache:", err)));
+}

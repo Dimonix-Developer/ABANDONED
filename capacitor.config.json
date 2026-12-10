@@ -1,0 +1,6 @@
+{
+  "appId": "com.dimonix.abandoned",
+  "appName": "ABANDONED",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}

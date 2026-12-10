@@ -508,7 +508,8 @@ function animate(){
     player.position.addScaledVector(v, speed * dt);
     const nextX=THREE.MathUtils.clamp(player.position.x+v.x*speed*dt,-12,12);
     const nextZ=THREE.MathUtils.clamp(player.position.z+v.z*speed*dt,zone==="school"?-12:zone==="exterior"?-12:-21,zone==="school"?13:zone==="exterior"?78:104);
-    if(zone==="cave"||zone==="school"||zone==="exterior"){\n      const blocked=scene.children.some(o=>o.userData.solid && Math.abs(nextX-o.position.x)<((o.geometry?.parameters?.width||1)/2+.55) && Math.abs(nextZ-o.position.z)<((o.geometry?.parameters?.depth||1)/2+.55));
+    if(zone==="cave"||zone==="school"||zone==="exterior"){
+      const blocked=scene.children.some(o=>o.userData.solid && Math.abs(nextX-o.position.x)<((o.geometry?.parameters?.width||1)/2+.55) && Math.abs(nextZ-o.position.z)<((o.geometry?.parameters?.depth||1)/2+.55));
       if(!blocked){player.position.x=nextX;player.position.z=nextZ;}
     } else {player.position.x=nextX;player.position.z=nextZ;}
     player.rotation.y = Math.atan2(v.x, v.z);

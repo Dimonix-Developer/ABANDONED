@@ -38,3 +38,10 @@ canvas{display:block;width:100%;height:100%;outline:0}
 @media(min-width:850px){#touch-controls{opacity:.82}.panel{width:470px}}
 @media(max-width:600px){.topbar{padding:13px 15px}.topbar strong{font-size:14px}.topbar span{font-size:10px;padding:7px 9px}.panel{padding:22px;border-radius:21px}.panel p{font-size:13px}.objective{top:64px;left:12px;max-width:calc(100% - 24px);font-size:11px;padding:10px 12px}.chat{width:190px;right:10px;bottom:10px;padding:9px}.chat #chat-log{height:65px}#touch-controls{left:10px;bottom:10px;gap:7px}.move-pad button,#interact-touch{height:40px}.move-pad button{width:39px}.move-pad div{gap:4px}#interact-touch{padding:0 11px;font-size:11px}#hint{bottom:12px;font-size:11px}}
 @media(hover:none){.panel button:hover{transform:none;filter:none}}
+
+.profile-box{margin:18px 0;padding:15px 16px;border:1px solid #9ccfff30;border-radius:16px;background:linear-gradient(120deg,#10243a99,#0a1422cc)}
+.profile-caption{font-size:10px;font-weight:800;letter-spacing:.16em;color:#8dcfff}
+.profile-name{margin-top:7px;font-size:17px;font-weight:800;color:#f2f7ff;overflow-wrap:anywhere}
+.login-link{display:inline-flex;margin-top:8px;color:#91d3ff;font-size:12px;font-weight:800;text-decoration:none}
+.login-link:hover{text-decoration:underline}
+.panel button:disabled{opacity:.42;cursor:not-allowed;filter:grayscale(.4);box-shadow:none;transform:none}

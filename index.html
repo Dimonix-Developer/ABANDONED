@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#090d16" />
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ABANDONED">
+  <meta name="description" content="ABANDONED — атмосферное 3D приключение в заброшенной пещере.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon.svg">
   <title>ABANDONED — История начинается после уроков</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,6 +34,8 @@
       <label>Комната <input id="room" maxlength="16" value="cave-1" /></label>
       <button id="join-button" disabled>Играть онлайн</button>
       <button id="solo-button" class="secondary">Играть одному</button>
+      <button id="install-button" class="secondary hidden">Установить ABANDONED</button>
+      <button id="fullscreen-button" class="secondary">Полный экран</button>
       <p class="small">Онлайн-комната рассчитана максимум на 3 игроков. Игровое имя автоматически берётся из твоего Chatly ID.</p>
     </section>
     <div id="objective" class="objective hidden">Задача: исследуйте пещеру и найдите другой выход.</div>
@@ -35,6 +45,9 @@
       <button id="interact-touch">Действие</button>
     </div>
     <div id="hint"></div>
+  <div id="rotate-screen" class="rotate-screen hidden">
+    <div class="rotate-card"><div class="rotate-icon">↻</div><h2>Поверни устройство</h2><p>ABANDONED лучше работает в горизонтальном режиме. Поверни телефон боком, чтобы продолжить.</p></div>
+  </div>
   </div>
   <script type="module" src="./src/main.js"></script>
 </body>

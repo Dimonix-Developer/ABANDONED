@@ -144,6 +144,8 @@ let zone = "school";
 let started = false;
 let hidden = false;
 let clueCount = 0;
+let storySequence = null;
+let storyIndex = 0;
 let ws = null;
 let playerId = "local";
 const remotes = new Map();
@@ -206,6 +208,11 @@ function makeDesk(x,z) {
   zoneBox(x+0.8,0.42,z-0.36,0.12,0.85,0.12,materials.metal);
   zoneBox(x-0.8,0.42,z+0.36,0.12,0.85,0.12,materials.metal);
   zoneBox(x+0.8,0.42,z+0.36,0.12,0.85,0.12,materials.metal);
+  // A chair tucked behind every desk.
+  zoneBox(x,0.52,z+1.05,0.82,0.12,0.78,materials.wood);
+  zoneBox(x,1.02,z+1.38,0.82,0.92,0.12,materials.wood);
+  for (const dx of [-0.29,0.29]) for (const dz of [0.78,1.31])
+    zoneBox(x+dx,0.26,z+dz,0.09,0.52,0.09,materials.metal);
 }
 function buildSchool() {
   clearZone(); scene.background.set(0x9aa9b9); scene.fog = new THREE.Fog(0x9aa9b9,24,65);
@@ -232,7 +239,16 @@ function buildSchool() {
   zoneBox(0,3.8,-14.7,7,0.3,0.1,materials.dark);
   for (const z of [-5,0,5]) for (const x of [-7,0,7]) makeDesk(x,z);
   zoneBox(0,1.5,-14.5,2.5,3,0.25,materials.wood);
+  // Chalkboard, chalk tray, clock and teacher's desk details.
+  zoneBox(0,4.7,-14.68,9.5,2.15,0.12,mat(0x173b36));
+  zoneBox(0,3.58,-14.55,9.8,0.12,0.32,materials.metal);
+  sphere(0,6.35,-14.55,0.42,mat(0xd7d5c9));
   zoneBox(0,0.05,-10.5,3.2,0.1,0.2,materials.glow);
+  // Scattered school supplies on the nearest desks.
+  for (const [x,z] of [[-7,-5],[0,0],[7,5]]) {
+    zoneBox(x-0.35,0.98,z,0.38,0.06,0.48,mat(0x314d70));
+    zoneBox(x+0.32,0.99,z-0.12,0.18,0.08,0.18,mat(0xb7a36d));
+  }
   lamp.intensity=0;
   player.position.set(0,0,7);
   setObjective("Задача: подойди к двери класса и нажми E.");
@@ -243,12 +259,30 @@ function buildCave() {
   zoneBox(0,-0.3,0,28,0.6,48,materials.rock);
   zoneBox(-14,4,0,0.6,8,48,materials.rock); zoneBox(14,4,0,0.6,8,48,materials.rock);
   zoneBox(0,7,-24,28,1,0.6,materials.rock);
-  // Uneven cave ceiling and rock formations
-  for(let i=0;i<34;i++){
+  // Jagged cave ceiling with stalactites and layered rock shelves.
+  for(let i=0;i<42;i++){
     const x=(Math.random()-0.5)*23, z=(Math.random()-0.5)*42;
-    const r=0.6+Math.random()*1.5;
-    const rock=sphere(x,6.2+Math.random()*1.2,z,r,materials.rock);
-    rock.scale.set(1.3,0.7,1.1); rock.userData.zoneObject=true;
+    const r=0.55+Math.random()*1.35;
+    const rock=sphere(x,6.15+Math.random()*0.8,z,r,materials.rock);
+    rock.scale.set(1.3,0.72,1.1); rock.userData.zoneObject=true;
+  }
+  for(let i=0;i<19;i++){
+    const x=(Math.random()-0.5)*22, z=(Math.random()-0.5)*39;
+    const h=0.65+Math.random()*1.7;
+    const spike=new THREE.Mesh(new THREE.ConeGeometry(0.35+Math.random()*0.35,h,7),materials.rock);
+    spike.position.set(x,7.05-h/2,z); spike.rotation.z=(Math.random()-0.5)*0.18;
+    spike.castShadow=true; spike.receiveShadow=true; spike.userData.zoneObject=true; scene.add(spike);
+  }
+  // Low rock clusters and wet reflective patches on the cave floor.
+  for(let i=0;i<22;i++){
+    const x=(Math.random()-0.5)*23, z=(Math.random()-0.5)*40;
+    const pebble=sphere(x,0.02+Math.random()*0.12,z,0.25+Math.random()*0.55,materials.rock);
+    pebble.scale.set(1.5,0.35,0.9); pebble.userData.zoneObject=true;
+  }
+  const wetMaterial=new THREE.MeshStandardMaterial({color:0x263e50,metalness:0.22,roughness:0.16,transparent:true,opacity:0.72});
+  for(const [x,z,r] of [[-8,3,2.2],[7,-9,1.8],[-3,14,2.5],[8,17,1.4]]){
+    const pool=new THREE.Mesh(new THREE.CircleGeometry(r,28),wetMaterial);
+    pool.rotation.x=-Math.PI/2;pool.position.set(x,0.012,z);pool.receiveShadow=true;pool.userData.zoneObject=true;scene.add(pool);
   }
   for(let i=0;i<12;i++){
     const x=(Math.random()-0.5)*20,z=-16+Math.random()*34;
@@ -286,7 +320,13 @@ function interact(){
   if(!started)return;
   if(zone==="school" && distanceTo(0,-10.5)<3){
     zone="cave"; buildCave();
-    showStory("45 минут спустя","Вы добрались до пещеры. Внутри раздался грохот — камни обрушились и закрыли вход. Нужно искать другой путь.","Исследовать");
+    storySequence = [
+      {title:"45 минут спустя",text:"Даня: «Вот она. Старая пещера. Говорят, здесь есть заброшенный тоннель». Бóря: «Мне это место совсем не нравится…»"},
+      {title:"У входа в пещеру",text:"Даня: «Да ладно, мы только заглянем внутрь». Вы включаете фонари и осторожно проходите дальше. С потолка сыплется мелкая пыль."},
+      {title:"Грохот!",text:"Позади раздаётся сильный грохот. Камни обрушились и перекрыли вход. Бóря: «Назад дороги нет. Нужно найти другой выход и держаться вместе»."}
+    ];
+    storyIndex=0;
+    showStory(storySequence[0].title,storySequence[0].text,"Далее");
     return;
   }
   if(zone==="cave"){
@@ -294,7 +334,7 @@ function interact(){
     for(const [x,z] of cluePositions){
       if(distanceTo(x,z)<2.1){
         const clue=scene.children.find(o=>o.userData.clue && o.position.x===x && o.position.z===z);
-        if(clue){scene.remove(clue);clueCount++;setObjective("Подсказки найдены: "+clueCount+"/3. Ищи другой выход.");setHint("Ты нашёл важную подсказку.");}
+        if(clue){scene.remove(clue);clueCount++;setObjective("Подсказки найдены: "+clueCount+"/3. Ищи другой выход.");setHint(["На камне выцарапан странный знак.","Ты нашёл старую метку на стене.","Последняя подсказка указывает на узкий проход."][clueCount-1]||"Подсказка найдена.");}
         return;
       }
     }
@@ -356,6 +396,15 @@ function updateOrientationNotice() {
   document.body.classList.toggle("portrait-game", needsRotate);
 }
 document.querySelector("#start-button").addEventListener("click",()=>{
+  if(storySequence){
+    storyIndex++;
+    if(storyIndex<storySequence.length){
+      showStory(storySequence[storyIndex].title,storySequence[storyIndex].text,"Далее");
+    } else {
+      storySequence=null;hideStory();setHint("Исследуй пещеру. Найди три подсказки и другой выход.");
+    }
+    return;
+  }
   if(!started){
     if(zone!=="school"){zone="school";clueCount=0;buildSchool();}
     started=true;hideStory();document.querySelector("#menu").classList.remove("hidden");

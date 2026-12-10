@@ -29,14 +29,14 @@ canvas{display:block;width:100%;height:100%;outline:0}
 .chat input{min-width:0;margin:0}
 .chat button{flex:0 0 44px;width:44px;min-height:43px;margin:0;padding:8px}
 #hint{pointer-events:none;position:absolute;z-index:4;left:50%;bottom:25px;transform:translateX(-50%);padding:10px 16px;border:1px solid #b9dcff2b;border-radius:999px;background:#07111ddd;color:#e1efff;font-size:12px;text-align:center;max-width:90%;box-shadow:0 8px 28px #0006;backdrop-filter:blur(10px)}
-#touch-controls{pointer-events:auto;position:absolute;z-index:4;left:20px;bottom:20px;display:flex;align-items:end;gap:14px;touch-action:none}
-.move-pad button,#interact-touch{width:48px;height:46px;border:1px solid #c1e6ff55;border-radius:14px;background:#0b1a2bdc;color:#eff8ff;font-size:18px;font-weight:800;box-shadow:0 8px 24px #0006;touch-action:none}
-.move-pad>button{display:block;margin:0 auto 6px}
-.move-pad div{display:flex;gap:6px}
-.move-pad div button{margin:0}
+#touch-controls{pointer-events:none;position:absolute;z-index:4;left:20px;bottom:20px;display:flex;align-items:end;gap:18px;touch-action:none}
+.joystick{pointer-events:auto;width:142px;height:142px;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
+.joystick-ring{width:124px;height:124px;border:1px solid rgba(194,226,255,.32);border-radius:50%;background:radial-gradient(circle,rgba(115,157,202,.13),rgba(7,18,32,.48));box-shadow:inset 0 2px 18px #0007,0 8px 26px #0005;display:grid;place-items:center;backdrop-filter:blur(8px)}
+.joystick-knob{width:54px;height:54px;border:1px solid #c9e8ff88;border-radius:50%;background:linear-gradient(145deg,#9bd9ffdd,#367eafdd);box-shadow:0 5px 18px #0008,inset 0 1px 5px #ffffff66;will-change:transform}
+#interact-touch{pointer-events:auto;width:auto;min-width:76px;height:46px;border:1px solid #c1e6ff55;border-radius:14px;background:#0b1a2bdc;color:#eff8ff;font-size:12px;font-weight:800;box-shadow:0 8px 24px #0006;touch-action:manipulation;padding:0 14px}
 #interact-touch{width:auto;padding:0 16px;font-family:inherit;font-size:12px}
 @media(min-width:850px){#touch-controls{opacity:.82}.panel{width:470px}}
-@media(max-width:600px){.topbar{padding:13px 15px}.topbar strong{font-size:14px}.topbar span{font-size:10px;padding:7px 9px}.panel{padding:22px;border-radius:21px}.panel p{font-size:13px}.objective{top:64px;left:12px;max-width:calc(100% - 24px);font-size:11px;padding:10px 12px}.chat{width:190px;right:10px;bottom:10px;padding:9px}.chat #chat-log{height:65px}#touch-controls{left:10px;bottom:10px;gap:7px}.move-pad button,#interact-touch{height:40px}.move-pad button{width:39px}.move-pad div{gap:4px}#interact-touch{padding:0 11px;font-size:11px}#hint{bottom:12px;font-size:11px}}
+@media(max-width:600px){.topbar{padding:13px 15px}.topbar strong{font-size:14px}.topbar span{font-size:10px;padding:7px 9px}.panel{padding:22px;border-radius:21px}.panel p{font-size:13px}.objective{top:64px;left:12px;max-width:calc(100% - 24px);font-size:11px;padding:10px 12px}.chat{width:190px;right:10px;bottom:10px;padding:9px}.chat #chat-log{height:65px}#touch-controls{left:8px;bottom:8px;gap:8px}.joystick{width:126px;height:126px}.joystick-ring{width:108px;height:108px}.joystick-knob{width:48px;height:48px}#interact-touch{height:40px;min-width:66px;padding:0 10px;font-size:11px}#hint{bottom:12px;font-size:11px}}
 @media(hover:none){.panel button:hover{transform:none;filter:none}}
 
 .profile-box{margin:18px 0;padding:15px 16px;border:1px solid #9ccfff30;border-radius:16px;background:linear-gradient(120deg,#10243a99,#0a1422cc)}

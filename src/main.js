@@ -1,5 +1,60 @@
 import * as THREE from "three";
 import "./style.css";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD3Er2iVYH6G5vj3YdF6Cj34EJXIXyEiiU",
+  authDomain: "chatly-19613.firebaseapp.com",
+  projectId: "chatly-19613",
+  storageBucket: "chatly-19613.firebasestorage.app",
+  messagingSenderId: "1080401916394",
+  appId: "1:0401916394:web:a7fb0c1c5807d0744c8293",
+  measurementId: "G-N7J83W8FK7"
+};
+const firebaseApp = initializeApp(firebaseConfig);
+const chatlyAuth = getAuth(firebaseApp);
+const chatlyDb = getFirestore(firebaseApp);
+let chatlyUser = null;
+let chatlyUsername = "";
+const loginUrl = new URL("https://dimonix-developer.github.io/chatly-id/");
+loginUrl.searchParams.set("returnUrl", location.href);
+const loginLink = document.querySelector("#chatly-login");
+if (loginLink) loginLink.href = loginUrl.href;
+
+onAuthStateChanged(chatlyAuth, async user => {
+  chatlyUser = user;
+  chatlyUsername = "";
+  const profileLabel = document.querySelector("#chatly-profile");
+  const joinButton = document.querySelector("#join-button");
+  if (!user) {
+    profileLabel.textContent = "Не выполнен вход";
+    joinButton.disabled = true;
+    loginLink.textContent = "Войти через Chatly ID";
+    return;
+  }
+  profileLabel.textContent = "Загружаем профиль…";
+  try {
+    const profileSnap = await getDoc(doc(chatlyDb, "users", user.uid));
+    const username = profileSnap.exists() ? profileSnap.data().username : "";
+    if (typeof username === "string" && /^[A-Za-z0-9_]{3,20}$/.test(username)) {
+      chatlyUsername = username;
+      profileLabel.textContent = "@" + username;
+      loginLink.textContent = "Аккаунт Chatly ID подключён";
+      joinButton.disabled = false;
+    } else {
+      profileLabel.textContent = "Профиль Chatly ID не найден";
+      joinButton.disabled = true;
+      setHint("Не удалось получить игровой ник из профиля Chatly ID.");
+    }
+  } catch (error) {
+    profileLabel.textContent = "Не удалось загрузить Chatly ID";
+    joinButton.disabled = true;
+    setHint("Ошибка доступа к профилю Chatly ID. Проверь подключение.");
+    console.error("Chatly ID profile error:", error);
+  }
+});
 
 const root = document.querySelector("#game");
 const scene = new THREE.Scene();
@@ -152,10 +207,14 @@ function createRemote(id,nickname){
   const head=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),materials.skin);head.position.y=1.85;g.add(head);
   scene.add(g);remotes.set(id,g);return g;
 }
+const MULTIPLAYER_SERVER = "wss://abandoned-game-server.onrender.com";
 function connectMultiplayer(){
-  const url=document.querySelector("#server-url").value.trim();
-  try{ws=new WebSocket(url);}catch{setHint("Не удалось открыть адрес сервера.");return;}
-  ws.onopen=()=>ws.send(JSON.stringify({type:"join",room:document.querySelector("#room").value,nickname:document.querySelector("#nickname").value}));
+  if (!chatlyUser || !chatlyUsername) {
+    setHint("Сначала войди через Chatly ID — игровой ник берётся из профиля.");
+    return;
+  }
+  try{ws=new WebSocket(MULTIPLAYER_SERVER);}catch{setHint("Не удалось открыть онлайн-сервер.");return;}
+  ws.onopen=()=>ws.send(JSON.stringify({type:"join",room:document.querySelector("#room").value,nickname:chatlyUsername,uid:chatlyUser.uid}));
   ws.onmessage=e=>{
     let m;try{m=JSON.parse(e.data);}catch{return;}
     if(m.type==="joined"){
@@ -183,7 +242,11 @@ document.querySelector("#start-button").addEventListener("click",()=>{
   if(!started){if(zone!=="school"){zone="school";clueCount=0;buildSchool();}started=true;hideStory();document.querySelector("#menu").classList.remove("hidden");document.querySelector("#touch-controls").classList.remove("hidden");}
   else if(zone==="cave"){hideStory();}else{zone="school";clueCount=0;buildSchool();hideStory();started=true;}
 });
-document.querySelector("#join-button").addEventListener("click",()=>{document.querySelector("#menu").classList.add("hidden");connectMultiplayer();});
+document.querySelector("#join-button").addEventListener("click",()=>{
+  if (!chatlyUsername) { setHint("Для онлайн-игры войди через Chatly ID."); return; }
+  document.querySelector("#menu").classList.add("hidden");
+  connectMultiplayer();
+});
 document.querySelector("#solo-button").addEventListener("click",()=>{document.querySelector("#menu").classList.add("hidden");document.querySelector("#connection").textContent="Одиночная игра";});
 document.querySelectorAll("[data-move]").forEach(b=>{
   const dir=b.dataset.move;

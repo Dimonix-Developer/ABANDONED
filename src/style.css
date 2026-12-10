@@ -78,3 +78,22 @@ canvas{display:block;width:100%;height:100%;outline:0}
 #hud.cinematic .topbar{opacity:.55}
 #hud.cinematic .objective{opacity:.72}
 @media(prefers-reduced-motion:reduce){#hud.cinematic::before,#hud.cinematic::after{animation:none}}
+
+/* Cinematic dialogue: compact subtitle strip instead of a large story card. */
+#hud.cinematic #story{
+  top:auto;bottom:clamp(54px,9vh,94px);left:50%;transform:translateX(-50%);
+  width:min(900px,calc(100% - 36px));max-height:34vh;overflow:auto;
+  padding:15px 20px 14px;border-radius:15px;background:rgba(4,9,17,.91);
+  border:1px solid rgba(176,218,255,.28);box-shadow:0 12px 50px #000b;
+  backdrop-filter:blur(14px);text-align:center;
+}
+#hud.cinematic #story:before{display:none}
+#hud.cinematic #story .eyebrow{display:none}
+#hud.cinematic #story h1{display:none}
+#hud.cinematic #story #story-text{margin:0 auto 8px;max-width:780px;font-size:clamp(13px,1.8vw,17px);line-height:1.55;color:#f1f6ff}
+#hud.cinematic #story button{width:auto;min-width:112px;min-height:36px;margin:5px auto 0;padding:8px 18px;font-size:12px}
+@media(max-width:600px){
+ #hud.cinematic #story{bottom:62px;width:calc(100% - 22px);padding:11px 13px;border-radius:12px}
+ #hud.cinematic #story #story-text{font-size:12px;line-height:1.45}
+ #hud.cinematic #story button{min-height:34px;margin-top:5px}
+}

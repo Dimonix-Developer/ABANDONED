@@ -149,6 +149,34 @@ let playerId = "local";
 const remotes = new Map();
 const keys = new Set();
 const touch = new Set();
+const joystick = new THREE.Vector2();
+const smoothMove = new THREE.Vector2();
+const joystickBase = document.querySelector("#joystick");
+const joystickKnob = document.querySelector("#joystick-knob");
+let joystickPointer = null;
+function updateJoystick(e) {
+  const rect = joystickBase.getBoundingClientRect();
+  const radius = rect.width * 0.34;
+  const dx = e.clientX - (rect.left + rect.width / 2);
+  const dy = e.clientY - (rect.top + rect.height / 2);
+  const length = Math.hypot(dx, dy), scale = length > radius ? radius / length : 1;
+  const x = dx * scale, y = dy * scale;
+  joystick.set(x / radius, y / radius);
+  joystickKnob.style.transform = `translate(${x}px, ${y}px)`;
+}
+joystickBase.addEventListener("pointerdown", e => {
+  e.preventDefault(); joystickPointer = e.pointerId;
+  joystickBase.setPointerCapture(e.pointerId); updateJoystick(e);
+});
+joystickBase.addEventListener("pointermove", e => { if (e.pointerId === joystickPointer) updateJoystick(e); });
+function releaseJoystick(e) {
+  if (e.pointerId !== joystickPointer) return;
+  joystickPointer = null; joystick.set(0, 0);
+  joystickKnob.style.transform = "translate(0px, 0px)";
+}
+joystickBase.addEventListener("pointerup", releaseJoystick);
+joystickBase.addEventListener("pointercancel", releaseJoystick);
+joystickBase.addEventListener("lostpointercapture", releaseJoystick);
 const player = new THREE.Group();
 scene.add(player);
 const torso = box(0,1.15,0,0.8,1.05,0.42,materials.player,player);
@@ -302,11 +330,6 @@ document.querySelector("#join-button").addEventListener("click",()=>{
   connectMultiplayer();
 });
 document.querySelector("#solo-button").addEventListener("click",()=>{document.querySelector("#menu").classList.add("hidden");document.querySelector("#connection").textContent="Одиночная игра";});
-document.querySelectorAll("[data-move]").forEach(b=>{
-  const dir=b.dataset.move;
-  b.addEventListener("pointerdown",e=>{e.preventDefault();touch.add(dir);});
-  ["pointerup","pointercancel","pointerleave"].forEach(ev=>b.addEventListener(ev,()=>touch.delete(dir)));
-});
 document.querySelector("#interact-touch").addEventListener("click",interact);
 addEventListener("keydown",e=>{keys.add(e.code);if(e.code==="KeyE")interact();});
 addEventListener("keyup",e=>keys.delete(e.code));
@@ -317,22 +340,27 @@ let sendTimer=0;
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),0.05);
-  const forward=keys.has("KeyW")||keys.has("ArrowUp")||touch.has("forward");
-  const back=keys.has("KeyS")||keys.has("ArrowDown")||touch.has("back");
-  const left=keys.has("KeyA")||keys.has("ArrowLeft")||touch.has("left");
-  const right=keys.has("KeyD")||keys.has("ArrowRight")||touch.has("right");
-  const moving=started&&!hidden&&(forward||back||left||right);
-  if(moving){
-    const speed=keys.has("ShiftLeft")?6.0:3.7;
-    const v=new THREE.Vector3((right?1:0)-(left?1:0),0,(back?1:0)-(forward?1:0));
-    if(v.lengthSq())v.normalize();
-    player.position.addScaledVector(v,speed*dt);
-    player.position.x=THREE.MathUtils.clamp(player.position.x,-12,12);
-    player.position.z=THREE.MathUtils.clamp(player.position.z,zone==="school"?-12: -21,zone==="school"?12:21);
-    player.rotation.y=Math.atan2(v.x,v.z);
-    const swing=Math.sin(performance.now()*0.012)*0.35;
-    armL.rotation.x=swing;armR.rotation.x=-swing;legL.rotation.x=-swing;legR.rotation.x=swing;
-  } else {armL.rotation.x*=0.8;armR.rotation.x*=0.8;legL.rotation.x*=0.8;legR.rotation.x*=0.8;}
+  const keyX = (keys.has("KeyD")||keys.has("ArrowRight")?1:0) - (keys.has("KeyA")||keys.has("ArrowLeft")?1:0);
+  const keyY = (keys.has("KeyS")||keys.has("ArrowDown")?1:0) - (keys.has("KeyW")||keys.has("ArrowUp")?1:0);
+  const targetMove = new THREE.Vector2(keyX + joystick.x, keyY + joystick.y);
+  if (targetMove.length() > 1) targetMove.normalize();
+  const smoothing = 1 - Math.exp(-dt * (targetMove.lengthSq() > 0.001 ? 9 : 7));
+  smoothMove.lerp(targetMove, smoothing);
+  if (smoothMove.lengthSq() < 0.0004 && targetMove.lengthSq() === 0) smoothMove.set(0, 0);
+  const moving = started && !hidden && smoothMove.lengthSq() > 0.0025;
+  if (moving) {
+    const speed = keys.has("ShiftLeft") ? 6.0 : 3.7;
+    const v = new THREE.Vector3(smoothMove.x, 0, smoothMove.y);
+    player.position.addScaledVector(v, speed * dt);
+    player.position.x = THREE.MathUtils.clamp(player.position.x, -12, 12);
+    player.position.z = THREE.MathUtils.clamp(player.position.z, zone === "school" ? -12 : -21, zone === "school" ? 12 : 21);
+    player.rotation.y = Math.atan2(v.x, v.z);
+    const swing = Math.sin(performance.now() * 0.012) * Math.min(0.35, smoothMove.length() * 0.35);
+    armL.rotation.x = swing; armR.rotation.x = -swing; legL.rotation.x = -swing; legR.rotation.x = swing;
+  } else {
+    armL.rotation.x *= 0.82; armR.rotation.x *= 0.82;
+    legL.rotation.x *= 0.82; legR.rotation.x *= 0.82;
+  }
   const target=new THREE.Vector3(player.position.x,3.8,player.position.z+7.5);
   camera.position.lerp(target,1-Math.pow(0.001,dt));
   camera.lookAt(player.position.x,1.2,player.position.z-1.5);

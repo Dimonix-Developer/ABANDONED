@@ -79,9 +79,7 @@ function buildSchool() {
   setObjective("Задача: подойди к двери класса и нажми E.");
 }
 function buildCave() {
-  clearZone(); scene.background.set(0x080b12); scene.fog = new THREE.Fog(0x080b12,7, thirty());
-  function thirty(){return  thirtyValue();}
-  function thirtyValue(){return 34;}
+  clearZone(); scene.background.set(0x080b12); scene.fog = new THREE.Fog(0x080b12,7,34);
   zoneBox(0,-0.3,0,28,0.6,48,materials.rock);
   zoneBox(-14,4,0,0.6,8,48,materials.rock); zoneBox(14,4,0,0.6,8,48,materials.rock);
   zoneBox(0,7,-24,28,1,0.6,materials.rock);
@@ -101,7 +99,7 @@ function buildCave() {
   for(let i=0;i<8;i++) zoneBox(-3.2+i*0.9,0.8+(i%3)*0.55,-18,1.1,1.5+(i%3)*0.9,1.1,materials.rock);
   // Three glowing clues
   for(const [x,z] of [[-5,-3],[4,7],[0,16]]) {
-    const crystal=sphere(x,0.8,z,0.42,materials.glow); crystal.userData.clue=true;
+    const crystal=sphere(x,0.8,z,0.42,materials.glow); crystal.userData.clue=true; crystal.userData.zoneObject=true;
   }
   zoneBox(0,1.2,22,4,2.4,0.35,materials.glow);
   // A distant, stylized creature silhouette
@@ -182,7 +180,7 @@ document.querySelector("#chat-form").addEventListener("submit",e=>{
   input.value="";
 });
 document.querySelector("#start-button").addEventListener("click",()=>{
-  if(!started){started=true;hideStory();document.querySelector("#menu").classList.remove("hidden");document.querySelector("#touch-controls").classList.remove("hidden");}
+  if(!started){if(zone!=="school"){zone="school";clueCount=0;buildSchool();}started=true;hideStory();document.querySelector("#menu").classList.remove("hidden");document.querySelector("#touch-controls").classList.remove("hidden");}
   else if(zone==="cave"){hideStory();}else{zone="school";clueCount=0;buildSchool();hideStory();started=true;}
 });
 document.querySelector("#join-button").addEventListener("click",()=>{document.querySelector("#menu").classList.add("hidden");connectMultiplayer();});

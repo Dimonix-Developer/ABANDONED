@@ -1,4 +1,5 @@
 name: Deploy ABANDONED and build installers
+# Rebuild after gameplay and installer updates
 on:
   push:
     branches: [main, master]

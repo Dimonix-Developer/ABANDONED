@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d16" />
+  <title>ABANDONED</title>
+</head>
+<body>
+  <div id="game"></div>
+  <div id="hud">
+    <header class="topbar"><strong>ABANDONED</strong><span id="connection">Одиночная игра</span></header>
+    <section id="story" class="panel">
+      <p class="eyebrow">ГЛАВА 1 · ПОСЛЕ УРОКОВ</p>
+      <h1 id="story-title">Заброшенное место</h1>
+      <p id="story-text">Урок закончился. Друзья собрались после школы и решили проверить старую пещеру за городом.</p>
+      <button id="start-button">Начать игру</button>
+    </section>
+    <section id="menu" class="panel hidden">
+      <h2>ABANDONED</h2>
+      <label>Игровой ник <input id="nickname" maxlength="18" value="Игрок" /></label>
+      <label>Комната <input id="room" maxlength="16" value="cave-1" /></label>
+      <button id="join-button">Подключиться к комнате</button>
+      <button id="solo-button" class="secondary">Играть одному</button>
+      <p class="small">В комнате могут находиться до 3 игроков.</p>
+    </section>
+    <div id="objective" class="objective hidden">Задача: исследуйте пещеру и найдите другой выход.</div>
+    <div id="chat" class="chat hidden"><div id="chat-log"></div><form id="chat-form"><input id="chat-input" maxlength="120" placeholder="Сообщение..." /><button>➤</button></form></div>
+    <div id="touch-controls" class="hidden">
+      <div class="move-pad"><button data-move="forward">▲</button><div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div></div>
+      <button id="interact-touch">Действие</button>
+    </div>
+    <div id="hint"></div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

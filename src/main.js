@@ -182,7 +182,7 @@ function updateJoystick(e) {
   const dy = e.clientY - (rect.top + rect.height / 2);
   const length = Math.hypot(dx, dy), scale = length > radius ? radius / length : 1;
   const x = dx * scale, y = dy * scale;
-  joystick.set(x / radius, -y / radius);
+  joystick.set(-x / radius, -y / radius);
   joystickKnob.style.transform = `translate(${x}px, ${y}px)`;
 }
 if (joystickBase && joystickKnob) {
@@ -575,9 +575,20 @@ function animate(){
     look=new THREE.Vector3(player.position.x,1.25,player.position.z+(shot===0?1:shot===1?-.7:2.4));
     camera.fov=shot===0?58:shot===1?48:54;
   }else{
-    target=new THREE.Vector3(player.position.x,landscapeCamera?3.65:4.5,player.position.z-(landscapeCamera?7.5:9.2));
-    look=new THREE.Vector3(player.position.x,1.2,player.position.z+1.5);
-    camera.fov=landscapeCamera?68:76;
+    const menuVisible = !document.querySelector("#menu").classList.contains("hidden");
+    const storyVisible = !document.querySelector("#story").classList.contains("hidden");
+    const firstPerson = started && !menuVisible && !storyVisible;
+    player.visible = !firstPerson;
+    if(firstPerson){
+      const forward = new THREE.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));
+      target = new THREE.Vector3(player.position.x,1.68,player.position.z);
+      look = target.clone().add(forward.multiplyScalar(6));
+      camera.fov = landscapeCamera ? 78 : 82;
+    }else{
+      target=new THREE.Vector3(player.position.x,landscapeCamera?3.65:4.5,player.position.z-(landscapeCamera?7.5:9.2));
+      look=new THREE.Vector3(player.position.x,1.2,player.position.z+1.5);
+      camera.fov=landscapeCamera?68:76;
+    }
   }
   camera.position.lerp(target,1-Math.pow(0.001,dt));
   camera.updateProjectionMatrix();camera.lookAt(look);

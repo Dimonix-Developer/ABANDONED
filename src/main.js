@@ -505,11 +505,10 @@ function animate(){
   const smoothing = 1 - Math.exp(-dt * (targetMove.lengthSq() > 0.001 ? 9 : 7));
   smoothMove.lerp(targetMove, smoothing);
   if (smoothMove.lengthSq() < 0.0004 && targetMove.lengthSq() === 0) smoothMove.set(0, 0);
-  const moving = started && !hidden && smoothMove.lengthSq() > 0.0025;
+  const moving = started && !hidden && !cutsceneWalking && smoothMove.lengthSq() > 0.0025;
   if (moving) {
     const speed = keys.has("ShiftLeft") ? 6.0 : 3.7;
     const v = new THREE.Vector3(smoothMove.x, 0, smoothMove.y);
-    player.position.addScaledVector(v, speed * dt);
     const nextX=THREE.MathUtils.clamp(player.position.x+v.x*speed*dt,-12,12);
     const nextZ=THREE.MathUtils.clamp(player.position.z+v.z*speed*dt,zone==="school"?-12:zone==="exterior"?-12:-21,zone==="school"?13:zone==="exterior"?78:104);
     if(zone==="cave"||zone==="school"||zone==="exterior"){

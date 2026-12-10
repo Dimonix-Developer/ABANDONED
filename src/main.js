@@ -61,22 +61,74 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x101827);
 scene.fog = new THREE.Fog(0x101827, 18, 58);
 const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.1, 120);
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia("(pointer: coarse)").matches ? 1.35 : 1.7));
 renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 root.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xb9d4ff, 0x25202a, 1.8));
-const sun = new THREE.DirectionalLight(0xffdfbd, 2.2);
-sun.position.set(-7, 13, 8); sun.castShadow = true; scene.add(sun);
-const lamp = new THREE.PointLight(0xffb56b, 0, 18); lamp.position.set(0, 3, 0); scene.add(lamp);
+scene.add(new THREE.HemisphereLight(0xc9dcf5, 0x28232a, 1.25));
+const sun = new THREE.DirectionalLight(0xffe3c4, 2.4);
+sun.position.set(-7, 13, 8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -24; sun.shadow.camera.right = 24;
+sun.shadow.camera.top = 24; sun.shadow.camera.bottom = -24;
+sun.shadow.bias = -0.00025;
+scene.add(sun);
+const fillLight = new THREE.DirectionalLight(0x8dbdff, 0.42);
+fillLight.position.set(8, 6, -5); scene.add(fillLight);
+const lamp = new THREE.PointLight(0xffb56b, 0, 18, 2);
+lamp.position.set(0, 3, 0); scene.add(lamp);
 
+function texturedMaterial(hex, roughness = 0.9, style = "stone") {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  const base = new THREE.Color(hex);
+  ctx.fillStyle = "#" + base.getHexString();
+  ctx.fillRect(0, 0, 256, 256);
+  const image = ctx.getImageData(0, 0, 256, 256);
+  for (let i = 0; i < image.data.length; i += 4) {
+    const n = (Math.random() - 0.5) * (style === "stone" ? 42 : 24);
+    image.data[i] = THREE.MathUtils.clamp(image.data[i] + n, 0, 255);
+    image.data[i + 1] = THREE.MathUtils.clamp(image.data[i + 1] + n, 0, 255);
+    image.data[i + 2] = THREE.MathUtils.clamp(image.data[i + 2] + n, 0, 255);
+  }
+  ctx.putImageData(image, 0, 0);
+  if (style === "wood") {
+    ctx.strokeStyle = "rgba(35,19,10,.22)";
+    for (let y = 12; y < 256; y += 22) {
+      ctx.lineWidth = 1 + Math.random() * 2;
+      ctx.beginPath(); ctx.moveTo(0, y);
+      ctx.bezierCurveTo(80, y - 5, 170, y + 6, 256, y - 2); ctx.stroke();
+    }
+  } else if (style === "stone") {
+    ctx.strokeStyle = "rgba(12,14,18,.18)";
+    for (let i = 0; i < 18; i++) {
+      const x = Math.random() * 256, y = Math.random() * 256;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.random() * 34, y + Math.random() * 24); ctx.stroke();
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(3, 3);
+  texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
+  return new THREE.MeshStandardMaterial({ map: texture, bumpMap: texture, bumpScale: 0.035, color: 0xffffff, roughness });
+}
 const mat = (color, roughness=0.9, emissive=0x000000) => new THREE.MeshStandardMaterial({ color, roughness, emissive });
 const materials = {
-  floor: mat(0x45464c), wall: mat(0x9b9ba0), dark: mat(0x242833), wood: mat(0x76513b),
-  metal: mat(0x59616d), rock: mat(0x4b4b50), glow: mat(0x73cfff,0.35,0x1b83bd),
+  floor: texturedMaterial(0x45464c, 0.96, "stone"),
+  wall: texturedMaterial(0x9b9ba0, 0.92, "stone"),
+  dark: mat(0x242833), wood: texturedMaterial(0x76513b, 0.78, "wood"),
+  metal: new THREE.MeshStandardMaterial({ color: 0x59616d, metalness: 0.58, roughness: 0.42 }),
+  rock: texturedMaterial(0x4b4b50, 0.98, "stone"),
+  glow: new THREE.MeshStandardMaterial({ color: 0x73cfff, roughness: 0.28, emissive: 0x1b83bd, emissiveIntensity: 1.6 }),
   player: mat(0x3f82c5), skin: mat(0xe4b18b), monster: mat(0x11151c,1,0x263244)
 };
 const box = (x,y,z,sx,sy,sz,material, parent=scene) => {
@@ -120,6 +172,7 @@ function makeDesk(x,z) {
 }
 function buildSchool() {
   clearZone(); scene.background.set(0x9aa9b9); scene.fog = new THREE.Fog(0x9aa9b9,24,65);
+  sun.intensity = 2.4; fillLight.intensity = 0.42;
   zoneBox(0,-0.25,0,34,0.5,30,materials.floor);
   zoneBox(0,4,-15,34,8,0.5,materials.wall);
   zoneBox(-17,4,0,0.5,8,30,materials.wall);
@@ -135,6 +188,7 @@ function buildSchool() {
 }
 function buildCave() {
   clearZone(); scene.background.set(0x080b12); scene.fog = new THREE.Fog(0x080b12,7,34);
+  sun.intensity = 0.12; fillLight.intensity = 0.08;
   zoneBox(0,-0.3,0,28,0.6,48,materials.rock);
   zoneBox(-14,4,0,0.6,8,48,materials.rock); zoneBox(14,4,0,0.6,8,48,materials.rock);
   zoneBox(0,7,-24,28,1,0.6,materials.rock);
@@ -282,6 +336,10 @@ function animate(){
   const target=new THREE.Vector3(player.position.x,3.8,player.position.z+7.5);
   camera.position.lerp(target,1-Math.pow(0.001,dt));
   camera.lookAt(player.position.x,1.2,player.position.z-1.5);
+  if (zone === "cave") {
+    lamp.position.set(player.position.x, 2.8, player.position.z);
+    lamp.intensity = 2.25 + Math.sin(performance.now() * 0.004) * 0.12;
+  }
   if(zone==="cave"&&scene.userData.monster){
     const m=scene.userData.monster;
     const d=distanceTo(m.position.x,m.position.z);

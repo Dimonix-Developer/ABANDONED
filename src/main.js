@@ -347,8 +347,8 @@ function interact(){
       showStory("Выход найден","Вы собрали все подсказки и нашли узкий проход наружу. Глава 1 завершена!","Сыграть снова");
       started=false; return;
     }
-    if(distanceTo(0,22)<3){setHint("Дальний выход пока закрыт. Сначала собери все 3 подсказки.");return;}
-    if(distanceTo(3,-8)<4){setHint("Кажется, впереди кто-то есть. Держись подальше и двигайся осторожно.");return;}
+    if(distanceTo(0,68)<4){setHint("Дальний выход пока закрыт. Сначала собери все 3 подсказки.");return;}
+    if(scene.userData.monster && distanceTo(scene.userData.monster.position.x,scene.userData.monster.position.z)<7){setHint("Монстр рядом! Уходи в боковой тоннель и продолжай путь.");return;}
   }
 }
 function createRemote(id,nickname){

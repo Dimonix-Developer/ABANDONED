@@ -310,8 +310,8 @@ function buildSchool() {
   zoneBox(3.2,2.2,42.2,.22,4.4,.22,materials.wall);
   zoneBox(0,4.3,42.2,6.6,.22,.22,materials.wall);
   zoneBox(0,1.5,42.05,3.8,3,.12,materials.glow);
-  zoneBox(-1.65,1.05,39,1.8,1.9,1.1,materials.wood);
-  zoneBox(1.65,1.05,39,1.8,1.9,1.1,materials.wood);
+  zoneBox(-2.2,1.05,39,1.1,1.9,1.1,materials.wood);
+  zoneBox(2.2,1.05,39,1.1,1.9,1.1,materials.wood);
   for(const x of [-2.4,2.4]){
     const guard=new THREE.Group();
     const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.72,4,9),mat(0x26384b));body.position.y=1.1;guard.add(body);

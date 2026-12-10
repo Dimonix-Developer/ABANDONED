@@ -219,6 +219,8 @@ player.position.set(0,0,6);
 
 function clearZone() {
   for (const obj of [...scene.children]) if (obj.userData.zoneObject) scene.remove(obj);
+  scene.userData.classDoor = null;
+  scene.userData.monster = null;
 }
 function zoneBox(x,y,z,sx,sy,sz,material) { const o=box(x,y,z,sx,sy,sz,material); o.userData.zoneObject=true; return o; }
 function makeDesk(x,z) {
@@ -369,14 +371,15 @@ function distanceTo(x,z){return Math.hypot(player.position.x-x,player.position.z
 function interact(){
   if(!started)return;
   if(zone==="school" && distanceTo(0,11.5)<3){
-    if(scene.userData.classDoor){scene.userData.classDoor.userData.isOpen=true;scene.userData.classDoor.userData.targetRotation=-1.45;}
-    storySequence=[
-      {title:"После последнего урока",text:"Звенит звонок. Даня подхватывает рюкзак: «Ну что, идём? До старой пещеры всего ничего». Боря оглядывается на пустой класс."},
-      {title:"Дорога к окраине",text:"Вы втроём выходите из школы и идёте по тихой дороге. Даня рассказывает легенду о старом тоннеле, а Боря всё чаще смотрит назад."},
-      {title:"У заброшенного входа",text:"Перед вами заросший склон и тёмный проход между скалами. Даня включает фонарь: «Держимся рядом. Если что — сразу назад»."},
-      {title:"Первый шаг внутрь",text:"Вы осторожно проходите глубже. Каменные стены становятся выше, а свет с улицы постепенно исчезает."}
-    ];
-    storyIndex=0;cutsceneWalking=true;showStory(storySequence[0].title,storySequence[0].text,"Далее");return;
+    const door=scene.userData.classDoor;
+    if(door && !door.userData.isOpen){
+      door.userData.isOpen=true;
+      door.userData.targetRotation=-1.45;
+      setHint("🚪 Дверь открыта. Теперь пройди через неё.");
+    } else {
+      setHint("Выйди из класса через открытую дверь.");
+    }
+    return;
   }
   if(zone==="cave"){
     const cluePositions=[[-8,7],[8,29],[-8,51]];
@@ -447,7 +450,7 @@ function updateOrientationNotice() {
 document.querySelector("#start-button").addEventListener("click",()=>{
   if(storySequence){
     if(zone==="exterior"&&cutsceneWalking){
-      player.position.z=Math.min(78,player.position.z+21);
+      player.position.z=Math.min(96,player.position.z+21);
       companions.forEach((friend,i)=>friend.position.set(player.position.x+(i===0?-1.7:1.7),0,player.position.z+1.8+i*.5));
     }
     storyIndex++;
@@ -512,7 +515,8 @@ function animate(){
     const speed = keys.has("ShiftLeft") ? 6.0 : 3.7;
     const v = new THREE.Vector3(smoothMove.x, 0, smoothMove.y);
     const nextX=THREE.MathUtils.clamp(player.position.x+v.x*speed*dt,-12,12);
-    const nextZ=THREE.MathUtils.clamp(player.position.z+v.z*speed*dt,zone==="school"?-12:zone==="exterior"?-12:-21,zone==="school"?13:zone==="exterior"?78:104);
+    const schoolMaxZ=scene.userData.classDoor?.userData.isOpen?22:13;
+    const nextZ=THREE.MathUtils.clamp(player.position.z+v.z*speed*dt,zone==="school"?-12:zone==="exterior"?-12:-21,zone==="school"?schoolMaxZ:zone==="exterior"?96:104);
     if(zone==="cave"||zone==="school"||zone==="exterior"){
       let blocked=scene.children.some(o=>o.userData.solid && Math.abs(nextX-o.position.x)<((o.geometry?.parameters?.width||1)/2+.55) && Math.abs(nextZ-o.position.z)<((o.geometry?.parameters?.depth||1)/2+.55));
       if(zone==="school"&&!scene.userData.classDoor?.userData.isOpen&&Math.abs(nextZ-14.68)<.72&&Math.abs(nextX)<2.95)blocked=true;
@@ -524,6 +528,16 @@ function animate(){
   } else {
     armL.rotation.x *= 0.82; armR.rotation.x *= 0.82;
     legL.rotation.x *= 0.82; legR.rotation.x *= 0.82;
+  }
+  if(zone==="school"&&started&&!storySequence&&scene.userData.classDoor?.userData.isOpen&&player.position.z>16){
+    storySequence=[
+      {title:"После последнего урока",text:"Звенит звонок. Даня подхватывает рюкзак: «Ну что, идём? До старой пещеры всего ничего». Боря оглядывается на пустой класс."},
+      {title:"Дорога к окраине",text:"Вы втроём выходите из школы и идёте по тихой дороге. Даня рассказывает легенду о старом тоннеле, а Боря всё чаще смотрит назад."},
+      {title:"У заброшенного входа",text:"Перед вами заросший склон и тёмный проход между скалами. Даня включает фонарь: «Держимся рядом. Если что — сразу назад»."},
+      {title:"Первый шаг внутрь",text:"Вы осторожно проходите глубже. Каменные стены становятся выше, а свет с улицы постепенно исчезает."}
+    ];
+    storyIndex=0;cutsceneWalking=true;
+    showStory(storySequence[0].title,storySequence[0].text,"Далее");
   }
   document.querySelector("#hud")?.classList.toggle("cinematic",cutsceneWalking);
   const landscapeCamera=innerWidth>innerHeight;
@@ -562,7 +576,7 @@ function animate(){
     door.rotation.y=THREE.MathUtils.damp(door.rotation.y,door.userData.targetRotation||0,5,dt);
   }
   if(cutsceneWalking&&zone==="exterior"){
-    player.position.z=Math.min(78,player.position.z+dt*1.45);
+    player.position.z=Math.min(96,player.position.z+dt*1.45);
     const swing=Math.sin(performance.now()*.011)*.48;
     armL.rotation.x=swing;armR.rotation.x=-swing;legL.rotation.x=-swing;legR.rotation.x=swing;
     companions.forEach((friend,i)=>{

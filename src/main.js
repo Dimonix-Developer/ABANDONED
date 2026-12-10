@@ -190,12 +190,29 @@ joystickBase.addEventListener("lostpointercapture", releaseJoystick);
 }
 const player = new THREE.Group();
 scene.add(player);
-const torso = box(0,1.15,0,0.8,1.05,0.42,materials.player,player);
-sphere(0,1.95,0,0.32,materials.skin,player);
-const armL=box(-0.55,1.25,0,0.22,0.85,0.24,materials.player,player);
-const armR=box(0.55,1.25,0,0.22,0.85,0.24,materials.player,player);
-const legL=box(-0.2,0.42,0,0.28,0.82,0.3,materials.dark,player);
-const legR=box(0.2,0.42,0,0.28,0.82,0.3,materials.dark,player);
+const capsule = (x,y,z,r,length,material,parent=player) => {
+  const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(r,length,4,10),material);
+  mesh.position.set(x,y,z); mesh.castShadow=true; mesh.receiveShadow=true; parent.add(mesh); return mesh;
+};
+const torso = capsule(0,1.18,0,0.39,0.62,materials.player);
+capsule(0,1.72,0,0.13,0.18,materials.skin);
+sphere(0,2.03,0,0.32,materials.skin,player);
+const hair = sphere(0,2.22,0.025,0.31,mat(0x302a27),player); hair.scale.set(1,0.52,1);
+sphere(-0.32,2.02,0,0.09,materials.skin,player); sphere(0.32,2.02,0,0.09,materials.skin,player);
+sphere(-0.115,2.06,-0.285,0.035,mat(0x20232b),player);
+sphere(0.115,2.06,-0.285,0.035,mat(0x20232b),player);
+sphere(0,1.98,-0.31,0.045,mat(0xc98e72),player);
+const armL=capsule(-0.49,1.27,0,0.125,0.58,materials.player);
+const armR=capsule(0.49,1.27,0,0.125,0.58,materials.player);
+sphere(-0.49,0.91,0,0.13,materials.skin,player);
+sphere(0.49,0.91,0,0.13,materials.skin,player);
+const legL=capsule(-0.2,0.48,0,0.16,0.52,materials.dark);
+const legR=capsule(0.2,0.48,0,0.16,0.52,materials.dark);
+const shoeMat=mat(0x171d26,0.72);
+const shoeL=sphere(-0.2,0.12,-0.09,0.19,shoeMat,player); shoeL.scale.set(0.8,0.55,1.35);
+const shoeR=sphere(0.2,0.12,-0.09,0.19,shoeMat,player); shoeR.scale.set(0.8,0.55,1.35);
+box(0,1.18,0.29,0.58,0.72,0.22,mat(0x283b50),player);
+box(0,1.18,0.415,0.08,0.58,0.025,materials.metal,player);
 player.position.set(0,0,6);
 
 function clearZone() {
@@ -321,7 +338,7 @@ function interact(){
   if(zone==="school" && distanceTo(0,-10.5)<3){
     zone="cave"; buildCave();
     storySequence = [
-      {title:"45 минут спустя",text:"Даня: «Вот она. Старая пещера. Говорят, здесь есть заброшенный тоннель». Бóря: «Мне это место совсем не нравится…»"},
+      {title:"45 минут спустя",text:"Даня: «Вот она. Старая пещера. Говорят, здесь есть заброшенный тоннель». Боря: «Мне это место совсем не нравится…»"},
       {title:"У входа в пещеру",text:"Даня: «Да ладно, мы только заглянем внутрь». Вы включаете фонари и осторожно проходите дальше. С потолка сыплется мелкая пыль."},
       {title:"Грохот!",text:"Позади раздаётся сильный грохот. Камни обрушились и перекрыли вход. Бóря: «Назад дороги нет. Нужно найти другой выход и держаться вместе»."}
     ];

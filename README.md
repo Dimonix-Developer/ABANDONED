@@ -13,6 +13,21 @@ A third-person 3D cooperative mystery/horror game prototype. The first chapter b
 
 This is an early playable foundation, not a finished game. Character models, animation rigging, polished environments, voice chat, persistence, and full online testing are still pending.
 
+## Public multiplayer server
+
+GitHub Pages hosts only the game website, not the WebSocket server. The game now connects to the Render WebSocket service configured in `render.yaml`.
+
+[Deploy the ABANDONED multiplayer server to Render](https://render.com/deploy?repo=https://github.com/Dimonix-Developer/ABANDONED)
+
+After opening the link:
+1. Sign in to Render and connect GitHub if asked.
+2. Review the `abandoned-game-server-dimonix` service.
+3. Click **Deploy Blueprint**.
+4. Wait until the service status becomes **Live**.
+5. Check its `/health` page. It should return JSON with `"ok": true`.
+
+The expected WebSocket address is `wss://abandoned-game-server-dimonix.onrender.com`. Render may take a little time to wake a free service after inactivity. If Render assigns a different public hostname, the game server address in `src/main.js` must be updated to that exact hostname.
+
 ## Run locally
 ```bash
 npm install

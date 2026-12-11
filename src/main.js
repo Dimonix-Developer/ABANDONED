@@ -497,7 +497,7 @@ function interact(){
     if(door && !door.userData.isOpen){
       door.userData.isOpen=true;
       door.userData.targetRotation=-1.45;
-      doorIntroActive=true;
+      doorIntroActive=false;
       cutsceneWalking=true;
       storySequence=[
         {title:"Последний звонок",text:"Звенит звонок. Даня тихо говорит: «Ну что, собираемся. Сегодня после школы идём вместе»."},

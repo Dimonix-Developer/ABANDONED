@@ -308,11 +308,14 @@ function buildSchool() {
     const bag=zoneBox(x,.95,z,.72,.92,.35,mat(c,.75));bag.rotation.y=x<0?.12:-.12;
   }
   // Changing booths on the right side of the corridor.
-  zoneBox(5.2,1.55,24.5,.16,3.1,7.2,materials.wood);
-  zoneBox(10.2,1.55,24.5,.16,3.1,7.2,materials.wood);
-  zoneBox(7.7,1.55,28.1,5.1,3.1,.16,materials.wood);
-  zoneBox(6.1,1.55,20.9,1.8,3.1,.16,materials.wood);
-  zoneBox(9.3,1.55,20.9,1.8,3.1,.16,materials.wood);
+  const boothWalls = [
+    zoneBox(5.2,1.55,24.5,.16,3.1,7.2,materials.wood),
+    zoneBox(10.2,1.55,24.5,.16,3.1,7.2,materials.wood),
+    zoneBox(7.7,1.55,28.1,5.1,3.1,.16,materials.wood),
+    zoneBox(6.1,1.55,20.9,1.8,3.1,.16,materials.wood),
+    zoneBox(9.3,1.55,20.9,1.8,3.1,.16,materials.wood)
+  ];
+  boothWalls.forEach(w => w.userData.solid = true);
   zoneBox(7.7,.52,25,3.6,.18,1.05,materials.wood);
   for(const x of [6.4,7.7,9]) {
     zoneBox(x,2.25,21.02,.08,.42,.08,materials.metal);
@@ -324,9 +327,12 @@ function buildSchool() {
     const panel=zoneBox(0,4.18,z,3.2,.06,.65,materials.glow);
     panel.material=new THREE.MeshStandardMaterial({color:0xe9f3ff,emissive:0x9ccfff,emissiveIntensity:.75});
   }
-  zoneBox(-3.2,2.2,42.2,.22,4.4,.22,materials.wall);
-  zoneBox(3.2,2.2,42.2,.22,4.4,.22,materials.wall);
-  zoneBox(0,4.3,42.2,6.6,.22,.22,materials.wall);
+  const exitFrame = [
+    zoneBox(-3.2,2.2,42.2,.22,4.4,.22,materials.wall),
+    zoneBox(3.2,2.2,42.2,.22,4.4,.22,materials.wall),
+    zoneBox(0,4.3,42.2,6.6,.22,.22,materials.wall)
+  ];
+  exitFrame.forEach(w => w.userData.solid = true);
   zoneBox(0,1.5,42.05,3.8,3,.12,materials.glow);
   zoneBox(-2.2,1.05,39,1.1,1.9,1.1,materials.wood);
   zoneBox(2.2,1.05,39,1.1,1.9,1.1,materials.wood);
@@ -407,7 +413,7 @@ function buildExterior(){
  for(const [x,z,r] of [[-25,74,13],[25,82,16],[0,92,18]]){const hill=sphere(x,2,z,r,mat(0x4c5946));hill.scale.set(1,.65,1.3);}
  zoneBox(-3.4,2.3,88,.8,4.6,1.2,materials.rock);zoneBox(3.4,2.3,88,.8,4.6,1.2,materials.rock);zoneBox(0,4.55,88,7.6,.7,1.4,materials.rock);
  const darkness=zoneBox(0,2.1,88,5.8,3.8,.15,materials.dark);darkness.material=new THREE.MeshBasicMaterial({color:0x05070a});
- player.position.set(0,0,-5);spawnCompanions(-2,-7);setObjective("Задача: пройди через школьный двор, выйди на дорогу и доберись до входа в пещеру.");
+ player.position.set(0,0,-4);player.rotation.y=0;cameraPitch=0;spawnCompanions(-2,-7);setObjective("Задача: пройди через школьный двор, выйди на дорогу и доберись до входа в пещеру.");
 }
 function buildCave() {
  clearZone();companions=[];scene.background.set(0x080b12);scene.fog=new THREE.Fog(0x080b12,8,52);
@@ -581,10 +587,6 @@ function updateOrientationNotice() {
 }
 document.querySelector("#start-button").addEventListener("click",()=>{
   if(storySequence){
-    if(zone==="exterior"&&cutsceneWalking){
-      player.position.z=Math.min(96,player.position.z+21);
-      companions.forEach((friend,i)=>friend.position.set(player.position.x+(i===0?-1.7:1.7),0,player.position.z+1.8+i*.5));
-    }
     storyIndex++;
     if(storyIndex<storySequence.length)showStory(storySequence[storyIndex].title,storySequence[storyIndex].text,"Далее");
     else if(doorIntroActive){

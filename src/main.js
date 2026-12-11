@@ -897,7 +897,8 @@ function animate(){
       const offset=friend.userData.followOffset||new THREE.Vector3(i?1.8:-1.8,0,2.5);
       const followPoint=new THREE.Vector3(player.position.x+offset.x,0,player.position.z+offset.z);
       const monsterDistance=monster?friend.position.distanceTo(monster.position):Infinity;
-      const frightened=monsterDistance<15;
+      const monsterAlert=monster?.userData?.aiState==="waking"||monster?.userData?.aiState==="chasing";
+      const frightened=monsterAlert&&monsterDistance<15;
       friend.userData.frightened=frightened;
       if(frightened){
         // NPCs notice the creature, turn toward it and run away instead of calmly following.

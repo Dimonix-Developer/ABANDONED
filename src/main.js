@@ -426,9 +426,16 @@ function buildCave() {
  const exit=zoneBox(0,1.2,72,5.2,2.2,.15,materials.glow);exit.material=new THREE.MeshBasicMaterial({color:0x8bd0ff,transparent:true,opacity:.12,side:THREE.DoubleSide});exit.userData.exit=true;
  for(const x of [-5,5]){const b=zoneBox(x,2,85,.5,4,36,materials.rock);b.userData.solid=true;}
  const monster=new THREE.Group();monster.position.set(1,0,4);monster.userData.zoneObject=true;
- const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,1.2,5,10),materials.monster);body.position.y=1.35;body.castShadow=true;monster.add(body);
- sphere(0,2.45,0,.58,materials.monster,monster);sphere(-.2,2.5,.48,.1,materials.glow,monster);sphere(.2,2.5,.48,.1,materials.glow,monster);
- for(const x of [-.32,.32]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.65,4,8),materials.monster);leg.position.set(x,.45,0);leg.castShadow=true;monster.add(leg);}
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,1.65,5,10),materials.monster);body.position.y=1.55;body.castShadow=true;monster.add(body);
+ const skull=new THREE.Mesh(new THREE.SphereGeometry(.55,18,14),materials.monster);skull.position.set(0,2.85,.04);skull.scale.set(.78,1.28,.82);skull.castShadow=true;monster.add(skull);
+ sphere(-.2,2.95,.49,.115,materials.glow,monster);sphere(.2,2.95,.49,.115,materials.glow,monster);
+ const jaw=new THREE.Mesh(new THREE.ConeGeometry(.32,.55,7),materials.dark);jaw.position.set(0,2.38,.42);jaw.rotation.x=Math.PI;monster.add(jaw);
+ for(const x of [-.32,.32]){
+   const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.82,4,8),materials.monster);leg.position.set(x,.48,0);leg.castShadow=true;monster.add(leg);
+   const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.12,1.18,4,8),materials.monster);arm.position.set(x*2,1.55,.02);arm.rotation.z=x<0?-.22:.22;arm.castShadow=true;monster.add(arm);
+ }
+ const shoulderL=sphere(-.62,2.0,0,.25,materials.monster,monster);shoulderL.scale.set(1,1.5,1);
+ const shoulderR=sphere(.62,2.0,0,.25,materials.monster,monster);shoulderR.scale.set(1,1.5,1);
  scene.add(monster);scene.userData.monster=monster;
  player.position.set(0,0,-15);spawnCompanions(-1.6,-14);
  lamp.intensity=2.2;lamp.distance=21;lamp.color.set(0xffb56b);
@@ -446,6 +453,15 @@ function setHint(t){document.querySelector("#hint").textContent=t||"";}
 function distanceTo(x,z){return Math.hypot(player.position.x-x,player.position.z-z);}
 function interact(){
   if(!started || storySequence || !document.querySelector("#story").classList.contains("hidden") || !document.querySelector("#menu").classList.contains("hidden"))return;
+  if(zone==="school" && schoolExitReady && distanceTo(0,40.5)<3.2){
+    cutsceneWalking=true; doorIntroActive=true;
+    storySequence=[
+      {title:"Пост охраны",text:"Охранник поднимает взгляд от журнала. Даня спокойно здоровается, а Боря ждёт рядом."},
+      {title:"Можно идти",text:"Охранник проверяет коридор и открывает проход. Вы направляетесь к школьному выходу."},
+      {title:"За дверями школы",text:"Тяжёлая дверь закрывается за спиной. Впереди школьный двор и вечерняя дорога."}
+    ];
+    storyIndex=0; showStory(storySequence[0].title,storySequence[0].text,"Далее"); return;
+  }
   if(zone==="school" && distanceTo(0,11.5)<3){
     const door=scene.userData.classDoor;
     if(door && !door.userData.isOpen){
@@ -551,6 +567,9 @@ document.querySelector("#start-button").addEventListener("click",()=>{
         {title:"Заброшенный вход",text:"Перед вами тёмный проход между скалами. Даня включает фонарь: «Держимся вместе»."}
       ];
       storyIndex=0;showStory(storySequence[0].title,storySequence[0].text,"Далее");
+    } else if(zone==="school" && !schoolExitReady){
+      cutsceneWalking=false;storySequence=null;hideStory();
+      setHint("Теперь сам пройди по коридору к посту охраны и нажми E у выхода.");
     } else if(zone==="school"){
       cutsceneWalking=true;storySequence=null;zone="exterior";buildExterior();
       storySequence=[

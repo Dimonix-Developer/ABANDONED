@@ -36,7 +36,16 @@
       <button id="solo-button" class="secondary">Начать одиночную игру</button>
       <button id="install-button" class="secondary hidden">Установить ABANDONED</button>
       <button id="fullscreen-button" class="secondary">Полный экран</button>
-      <p class="small">Онлайн-комната рассчитана максимум на 3 игроков. Игровое имя автоматически берётся из твоего Chatly ID.</p>
+      <label class="graphics-setting" for="graphics-quality">Графика на компьютере
+        <select id="graphics-quality">
+          <option value="auto">Авто (подбирать автоматически)</option>
+          <option value="0">Низкая — для слабых ПК</option>
+          <option value="1">Средняя</option>
+          <option value="2">Высокая</option>
+        </select>
+        <span id="graphics-status" class="graphics-status">Авто · Низкая</span>
+      </label>
+      <p class="small">Авто выбирает качество по возможностям устройства и снижает его, если игра начинает тормозить. Онлайн-комната рассчитана максимум на 3 игроков.</p>
     </section>
     <div id="objective" class="objective hidden">Задача: исследуйте пещеру и найдите другой выход.</div>
     <div id="chat" class="chat hidden"><div id="chat-log"></div><form id="chat-form"><input id="chat-input" maxlength="120" placeholder="Сообщение..." /><button>➤</button></form></div>

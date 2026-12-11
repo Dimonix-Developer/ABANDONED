@@ -651,7 +651,7 @@ renderer.domElement.addEventListener("click",()=>{
 });
 addEventListener("mousemove",e=>{
   if(document.pointerLockElement!==renderer.domElement || !started || cutsceneWalking)return;
-  player.rotation.y -= e.movementX*.0022;
+  player.rotation.y += e.movementX*.0022;
   cameraPitch=THREE.MathUtils.clamp(cameraPitch-e.movementY*.002,-1,1);
 });
 renderer.domElement.addEventListener("pointerdown",e=>{
@@ -663,7 +663,7 @@ renderer.domElement.addEventListener("pointermove",e=>{
   if(e.pointerId!==touchLookPointer)return;
   const dx=e.clientX-lastTouchLookX,dy=e.clientY-lastTouchLookY;
   lastTouchLookX=e.clientX;lastTouchLookY=e.clientY;
-  if(!cutsceneWalking){player.rotation.y-=dx*.006;cameraPitch=THREE.MathUtils.clamp(cameraPitch-dy*.004,-1,1);}
+  if(!cutsceneWalking){player.rotation.y+=dx*.0048;cameraPitch=THREE.MathUtils.clamp(cameraPitch-dy*.0035,-1,1);}
 });
 const stopTouchLook=e=>{if(e.pointerId===touchLookPointer)touchLookPointer=null;};
 renderer.domElement.addEventListener("pointerup",stopTouchLook);
@@ -707,7 +707,7 @@ function animate(){
     const speed = hidden ? 0 : crouched ? 1.65 : keys.has("ShiftLeft") ? 6.0 : 3.7;
     // First-person controls: screen-right is world -X when facing +Z.
     const forward = new THREE.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));
-    const right = new THREE.Vector3(forward.z,0,-forward.x);
+    const right = new THREE.Vector3(-forward.z,0,forward.x);
     const v = right.multiplyScalar(smoothMove.x).add(forward.multiplyScalar(smoothMove.y));
     const nextX=THREE.MathUtils.clamp(player.position.x+v.x*speed*dt,-12,12);
     const schoolMaxZ=scene.userData.classDoor?.userData.isOpen?43:13;
@@ -809,12 +809,40 @@ function animate(){
     });
   }
   if(started&&!cutsceneWalking){
+    const monster=zone==="cave"?scene.userData.monster:null;
     companions.forEach((friend,i)=>{
       const offset=friend.userData.followOffset||new THREE.Vector3(i?1.8:-1.8,0,2.5);
-      const desired=new THREE.Vector3(player.position.x+offset.x,0,player.position.z+offset.z),dist=friend.position.distanceTo(desired);
-      if(dist>1.15){friend.position.lerp(desired,1-Math.exp(-dt*(dist>7?2.8:1.35)));friend.rotation.y=Math.atan2(desired.x-friend.position.x,desired.z-friend.position.z);}
-      else{const t=performance.now()*.0007+(friend.userData.wanderSeed||0);friend.position.x+=Math.sin(t)*dt*.12;friend.position.z+=Math.cos(t*1.2)*dt*.1;}
-      friend.position.y=Math.sin(performance.now()*.004+(friend.userData.wanderSeed||0))*.025;
+      const followPoint=new THREE.Vector3(player.position.x+offset.x,0,player.position.z+offset.z);
+      const monsterDistance=monster?friend.position.distanceTo(monster.position):Infinity;
+      const frightened=monsterDistance<15;
+      friend.userData.frightened=frightened;
+      if(frightened){
+        // NPCs notice the creature, turn toward it and run away instead of calmly following.
+        const away=new THREE.Vector3(friend.position.x-monster.position.x,0,friend.position.z-monster.position.z).normalize();
+        const panicTarget=friend.position.clone().addScaledVector(away,Math.max(4,16-monsterDistance));
+        friend.position.lerp(panicTarget,1-Math.exp(-dt*3.4));
+        friend.rotation.y=Math.atan2(monster.position.x-friend.position.x,monster.position.z-friend.position.z);
+        const panic=performance.now()*.018+i*2;
+        friend.userData.arms?.forEach((arm,j)=>{
+          arm.rotation.x=Math.sin(panic+j)*.22;
+          arm.rotation.z=(j===0?-.95:.95)+Math.sin(panic)*.12;
+        });
+        friend.userData.legs?.forEach((leg,j)=>leg.rotation.x=(j===0?-1:1)*Math.sin(panic)*.72);
+        friend.position.y=Math.abs(Math.sin(panic*1.4))*.07;
+      }else{
+        const dist=friend.position.distanceTo(followPoint);
+        if(dist>1.15){
+          friend.position.lerp(followPoint,1-Math.exp(-dt*(dist>7?2.8:1.35)));
+          friend.rotation.y=Math.atan2(followPoint.x-friend.position.x,followPoint.z-friend.position.z);
+        }else{
+          const t=performance.now()*.0007+(friend.userData.wanderSeed||0);
+          friend.position.x+=Math.sin(t)*dt*.12;friend.position.z+=Math.cos(t*1.2)*dt*.1;
+        }
+        const walk=performance.now()*.009+i;
+        friend.userData.arms?.forEach((arm,j)=>{arm.rotation.z*=.78;arm.rotation.x=j===0?Math.sin(walk)*.38:-Math.sin(walk)*.38;});
+        friend.userData.legs?.forEach((leg,j)=>leg.rotation.x=j===0?-Math.sin(walk)*.42:Math.sin(walk)*.42);
+        friend.position.y=Math.sin(performance.now()*.004+(friend.userData.wanderSeed||0))*.025;
+      }
     });
   }
   if(zone==="cave"&&scene.userData.monster){

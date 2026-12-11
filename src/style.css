@@ -97,3 +97,15 @@ canvas{display:block;width:100%;height:100%;outline:0}
  #hud.cinematic #story #story-text{font-size:12px;line-height:1.45}
  #hud.cinematic #story button{min-height:34px;margin-top:5px}
 }
+
+#crouch-touch{pointer-events:auto;min-height:48px;margin:0 0 17px;padding:0 14px;border:1px solid #d3e6ff55;border-radius:14px;background:linear-gradient(145deg,#344256,#101a29);color:#f3f7ff;font:800 12px Manrope,system-ui;touch-action:manipulation;box-shadow:0 8px 25px #0009}
+@media(max-width:600px){#crouch-touch{min-height:40px;margin-bottom:8px;padding:0 10px;font-size:11px}}
+.jumpscare{position:fixed;z-index:100;inset:0;display:grid;place-items:center;overflow:hidden;background:#050307;pointer-events:none;opacity:0}
+.jumpscare.active{display:grid!important;animation:scare-flash .95s steps(2,end) both}
+.scare-face{position:relative;width:min(78vw,620px);height:min(78vh,620px);border-radius:48% 48% 42% 42%;background:radial-gradient(ellipse at 50% 35%,#55545b 0,#17171d 45%,#020204 78%);box-shadow:0 0 80px 35px #8a101d66,inset 0 -35px 55px #000;transform:scale(.3);animation:scare-lunge .95s cubic-bezier(.15,.85,.2,1) both}
+.scare-eyes{position:absolute;top:31%;left:17%;right:17%;display:flex;justify-content:space-between}
+.scare-eyes i{display:block;width:24%;height:48px;border-radius:50%;background:#fff1d2;box-shadow:0 0 24px 12px #ff1d1d,inset 0 0 15px #f00}
+.scare-mouth{position:absolute;left:29%;right:29%;top:57%;height:27%;border-radius:15% 15% 48% 48%;background:repeating-linear-gradient(90deg,#050306 0 9px,#e6ded2 10px 15px,#080609 16px 22px);box-shadow:0 0 28px #c00}
+.scare-caption{position:absolute;bottom:8%;font-weight:900;letter-spacing:.35em;color:#fff;text-shadow:0 0 18px #e00;font-size:clamp(18px,4vw,32px)}
+@keyframes scare-flash{0%{opacity:0}10%,26%{opacity:1}40%{opacity:.15}55%,100%{opacity:1}}
+@keyframes scare-lunge{0%{transform:scale(.18) rotate(-8deg)}22%{transform:scale(1.16) rotate(4deg)}40%{transform:scale(.94) rotate(-2deg)}65%,100%{transform:scale(1)}}

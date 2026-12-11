@@ -121,3 +121,8 @@ canvas{display:block;width:100%;height:100%;outline:0}
   #hud.cinematic #story #story-text{font-size:11px;line-height:1.35}
   #hud.cinematic #story button{min-height:29px;font-size:10px}
 }
+
+
+/* Mobile: prevent browser gestures stealing the right-side camera drag. */
+#game, #game canvas {touch-action:none;overscroll-behavior:contain}
+#touch-controls, #joystick, #joystick-knob, #interact-touch, #crouch-touch {touch-action:none}

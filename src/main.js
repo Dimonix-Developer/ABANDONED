@@ -163,6 +163,11 @@ let storySequence = null;
 let storyIndex = 0;
 let cutsceneWalking = false;
 let doorIntroActive = false;
+let schoolExitReady = false;
+let cameraPitch = 0;
+let touchLookPointer = null;
+let lastTouchLookX = 0;
+let lastTouchLookY = 0;
 let companions = [];
 let ws = null;
 let playerId = "local";
@@ -362,7 +367,8 @@ function buildSchool() {
   lamp.intensity=0;
   player.position.set(0,0,7);
   spawnCompanions(-2.2,7.8);
-  setObjective("Задача: выйди из класса через дверь. Подойди к выходу и нажми E.");
+  schoolExitReady=false;
+  setObjective("Задача: выйди из класса и пройди по коридору к выходу школы.");
 }
 function buildExterior(){
  clearZone();scene.background.set(0x9bb7cb);scene.fog=new THREE.Fog(0x9bb7cb,45,145);sun.intensity=2.8;fillLight.intensity=.7;lamp.intensity=0;
@@ -448,15 +454,10 @@ function interact(){
       doorIntroActive=true;
       cutsceneWalking=true;
       storySequence=[
-        {title:"Звонок после уроков",text:"Звенит последний звонок. Последний урок окончен. Даня и Боря поднимаются со своих мест."},
-        {title:"Даня",text:"«Пойдёмте. Сначала выйдем в коридор, заберём вещи из шкафчиков и встретимся у выхода»."},
-        {title:"Боря",text:"«Только бы охрана нас не задержала. В прошлый раз дежурный задавал кучу вопросов»."},
-        {title:"Выход из класса",text:"Даня открывает дверь. Вы втроём выходите из кабинета в длинный школьный коридор."},
-        {title:"Школьный коридор",text:"Ряды шкафчиков тянутся вдоль стен. Ребята направляются к своим вещам, переговариваясь на ходу."},
-        {title:"Забрать рюкзаки",text:"Боря снимает рюкзак со скамейки, Даня забирает свой. Ты тоже подхватываешь свой рюкзак."},
-        {title:"Пора переодеться",text:"Вы заходите в раздевалку рядом со шкафчиками. Через некоторое время выходите уже в повседневной одежде."},
-        {title:"Пост охраны",text:"В конце коридора стоит пост охраны. Даня замедляет шаг: «Спокойно. Просто поздороваемся и выйдем»."},
-        {title:"У выхода",text:"Охранник смотрит на вас и кивает. Вы проходите через входную дверь и оказываетесь на школьном дворе."}
+        {title:"Последний звонок",text:"Звенит звонок. Даня тихо говорит: «Ну что, собираемся. Сегодня после школы идём вместе»."},
+        {title:"Боря",text:"«Только давайте без шума. Охранник ещё не ушёл, а коридор уже пустой»."},
+        {title:"Дверь класса",text:"Даня открывает дверь. За ней тянется длинный коридор: шкафчики, раздевалка, другие кабинеты и пост охраны."},
+        {title:"В коридоре",text:"Вы выходите из класса. Теперь можно осмотреться и самим дойти до шкафчиков и выхода."}
       ];
       storyIndex=0;
       showStory(storySequence[0].title,storySequence[0].text,"Далее");
@@ -592,6 +593,28 @@ document.querySelector("#solo-button").addEventListener("click",()=>{
 document.querySelector("#interact-touch").addEventListener("click",interact);
 addEventListener("keydown",e=>{keys.add(e.code);if(e.code==="KeyE")interact();});
 addEventListener("keyup",e=>keys.delete(e.code));
+renderer.domElement.addEventListener("click",()=>{
+  if(matchMedia("(pointer:fine)").matches && started) renderer.domElement.requestPointerLock?.();
+});
+addEventListener("mousemove",e=>{
+  if(document.pointerLockElement!==renderer.domElement || !started || cutsceneWalking)return;
+  player.rotation.y -= e.movementX*.0022;
+  cameraPitch=THREE.MathUtils.clamp(cameraPitch-e.movementY*.002,-1,1);
+});
+renderer.domElement.addEventListener("pointerdown",e=>{
+  if(!matchMedia("(pointer:coarse)").matches || !started || e.clientX<innerWidth*.48)return;
+  touchLookPointer=e.pointerId;lastTouchLookX=e.clientX;lastTouchLookY=e.clientY;
+  renderer.domElement.setPointerCapture?.(e.pointerId);
+});
+renderer.domElement.addEventListener("pointermove",e=>{
+  if(e.pointerId!==touchLookPointer)return;
+  const dx=e.clientX-lastTouchLookX,dy=e.clientY-lastTouchLookY;
+  lastTouchLookX=e.clientX;lastTouchLookY=e.clientY;
+  if(!cutsceneWalking){player.rotation.y-=dx*.006;cameraPitch=THREE.MathUtils.clamp(cameraPitch-dy*.004,-1,1);}
+});
+const stopTouchLook=e=>{if(e.pointerId===touchLookPointer)touchLookPointer=null;};
+renderer.domElement.addEventListener("pointerup",stopTouchLook);
+renderer.domElement.addEventListener("pointercancel",stopTouchLook);
 
 buildSchool();
 const clock=new THREE.Clock();
@@ -612,9 +635,11 @@ function animate(){
   if (moving) {
     const speed = keys.has("ShiftLeft") ? 6.0 : 3.7;
     // First-person controls: screen-right is world -X when facing +Z.
-    const v = new THREE.Vector3(-smoothMove.x, 0, smoothMove.y);
+    const forward = new THREE.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));
+    const right = new THREE.Vector3(forward.z,0,-forward.x);
+    const v = right.multiplyScalar(smoothMove.x).add(forward.multiplyScalar(smoothMove.y));
     const nextX=THREE.MathUtils.clamp(player.position.x+v.x*speed*dt,-12,12);
-    const schoolMaxZ=scene.userData.classDoor?.userData.isOpen?22:13;
+    const schoolMaxZ=scene.userData.classDoor?.userData.isOpen?43:13;
     const nextZ=THREE.MathUtils.clamp(player.position.z+v.z*speed*dt,zone==="school"?-12:zone==="exterior"?-12:-21,zone==="school"?schoolMaxZ:zone==="exterior"?96:104);
     if(zone==="cave"||zone==="school"||zone==="exterior"){
       let blocked=scene.children.some(o=>o.userData.solid && Math.abs(nextX-o.position.x)<((o.geometry?.parameters?.width||1)/2+.55) && Math.abs(nextZ-o.position.z)<((o.geometry?.parameters?.depth||1)/2+.55));
@@ -628,15 +653,11 @@ function animate(){
     armL.rotation.x *= 0.82; armR.rotation.x *= 0.82;
     legL.rotation.x *= 0.82; legR.rotation.x *= 0.82;
   }
-  if(zone==="school"&&started&&!storySequence&&scene.userData.classDoor?.userData.isOpen&&player.position.z>16){
-    storySequence=[
-      {title:"После последнего урока",text:"Звенит звонок. Даня подхватывает рюкзак: «Ну что, идём? До старой пещеры всего ничего». Боря оглядывается на пустой класс."},
-      {title:"Дорога к окраине",text:"Вы втроём выходите из школы и идёте по тихой дороге. Даня рассказывает легенду о старом тоннеле, а Боря всё чаще смотрит назад."},
-      {title:"У заброшенного входа",text:"Перед вами заросший склон и тёмный проход между скалами. Даня включает фонарь: «Держимся рядом. Если что — сразу назад»."},
-      {title:"Первый шаг внутрь",text:"Вы осторожно проходите глубже. Каменные стены становятся выше, а свет с улицы постепенно исчезает."}
-    ];
-    storyIndex=0;cutsceneWalking=true;
-    showStory(storySequence[0].title,storySequence[0].text,"Далее");
+  if(zone==="school"&&started&&!storySequence&&scene.userData.classDoor?.userData.isOpen&&player.position.z>16&&!schoolExitReady){
+    schoolExitReady=true;
+    cutsceneWalking=false;
+    setObjective("Задача: пройди по коридору мимо шкафчиков и раздевалки к посту охраны и школьному выходу.");
+    setHint("Ты вышел из класса. Охранник впереди, выход в конце коридора.");
   }
   document.querySelector("#hud")?.classList.toggle("cinematic",cutsceneWalking);
   const landscapeCamera=innerWidth>innerHeight;
@@ -658,6 +679,7 @@ function animate(){
       const forward = new THREE.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));
       target = new THREE.Vector3(player.position.x,1.68,player.position.z);
       look = target.clone().add(forward.multiplyScalar(6));
+      look.y += cameraPitch;
       camera.fov = landscapeCamera ? 78 : 82;
     }else{
       target=new THREE.Vector3(player.position.x,landscapeCamera?3.65:4.5,player.position.z-(landscapeCamera?7.5:9.2));

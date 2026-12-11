@@ -501,7 +501,15 @@ function buildCave() {
  const outsideGlow=zoneBox(0,3.1,76,5.4,5.8,.08,materials.glow);outsideGlow.material=new THREE.MeshBasicMaterial({color:0xd9eaff});
  const exit=zoneBox(0,1.2,72,5.2,2.2,.15,materials.glow);exit.material=new THREE.MeshBasicMaterial({color:0x8bd0ff,transparent:true,opacity:.12,side:THREE.DoubleSide});exit.userData.exit=true;
  for(const x of [-5,5]){const b=zoneBox(x,2,85,.5,4,36,materials.rock);b.userData.solid=true;}
- const monster=new THREE.Group();monster.position.set(1,0,4);monster.userData.zoneObject=true;
+ const monster=new THREE.Group();
+  monster.position.set(1,.72,4);
+  monster.rotation.x=Math.PI/2; // initially lying on the cave floor
+  monster.userData.zoneObject=true;
+  monster.userData.aiState="sleeping";
+  monster.userData.sleepElapsed=0;
+  monster.userData.wakeElapsed=0;
+  monster.userData.wakeReason="";
+  monster.userData.sleepRotation=Math.PI/2;
  const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,1.65,5,10),materials.monster);body.position.y=1.55;body.castShadow=true;monster.add(body);
  const skull=new THREE.Mesh(new THREE.SphereGeometry(.55,18,14),materials.monster);skull.position.set(0,2.85,.04);skull.scale.set(.78,1.28,.82);skull.castShadow=true;monster.add(skull);
  sphere(-.2,2.95,.49,.115,materials.glow,monster);sphere(.2,2.95,.49,.115,materials.glow,monster);
@@ -921,19 +929,60 @@ function animate(){
     });
   }
   if(zone==="cave"&&scene.userData.monster){
-    const m=scene.userData.monster,dx=player.position.x-m.position.x,dz=player.position.z-m.position.z,d=Math.hypot(dx,dz);
-    if(!hidden&&d<34&&d>1.35){
-      // The creature is faster than the player and follows continuously nearby.
-      const chaseSpeed=5.15,nx=m.position.x+dx/d*chaseSpeed*dt,nz=m.position.z+dz/d*chaseSpeed*dt;
-      const blockedAt=(x,z)=>scene.children.some(o=>o.userData.solid&&Math.abs(x-o.position.x)<((o.geometry?.parameters?.width||1)/2+.65)&&Math.abs(z-o.position.z)<((o.geometry?.parameters?.depth||1)/2+.65));
-      // Slide along obstacles instead of stopping completely at a wall.
-      if(!blockedAt(nx,m.position.z))m.position.x=nx;
-      if(!blockedAt(m.position.x,nz))m.position.z=nz;
+    const m=scene.userData.monster;
+    const dx=player.position.x-m.position.x,dz=player.position.z-m.position.z;
+    const d=Math.hypot(dx,dz);
+    const loudMovement=moving&&!hidden&&!crouched&&(keys.has("ShiftLeft")||smoothMove.length()>.82);
+    const carelessClose=!hidden&&!crouched&&d<7;
+    // At first the creature sleeps. After five seconds it slowly stands,
+    // but careful movement does not automatically start a chase.
+    if(m.userData.aiState==="sleeping"){
+      m.userData.sleepElapsed+=dt;
+      if(m.userData.sleepElapsed>=5){
+        m.userData.aiState="standing";
+        m.userData.wakeElapsed=0;
+      }
     }
-    m.position.y=Math.abs(Math.sin(performance.now()*.006))*.08;
-    m.rotation.y=Math.atan2(dx,dz);
-    if(d<1.65&&started&&!storySequence&&!hidden&&!caught){
-      caught=true;started=false;cutsceneWalking=false;hidden=false;triggerJumpscare();
+    // Running, loud movement or getting too close wakes it fully.
+    if((m.userData.aiState==="sleeping"||m.userData.aiState==="standing")&&(loudMovement||carelessClose)){
+      m.userData.aiState="waking";
+      m.userData.wakeElapsed=0;
+      m.userData.wakeReason=loudMovement?"noise":"nearby";
+      setHint("Кажется, монстр услышал тебя… Тише!");
+    }
+    if(m.userData.aiState==="waking"){
+      m.userData.wakeElapsed+=dt;
+      if(m.userData.wakeElapsed>=3){
+        m.userData.aiState="chasing";
+        setHint("Монстр проснулся! Беги и ищи укрытие!");
+      }
+    }
+    if(m.userData.aiState==="sleeping"){
+      // A clearly visible sleeping pose.
+      m.rotation.x=Math.PI/2;
+      m.position.y=.72;
+      m.rotation.y=Math.sin(performance.now()*.0007)*.035;
+    }else if(m.userData.aiState==="standing"||m.userData.aiState==="waking"){
+      // Stand up gradually; the three-second wake-up window is readable.
+      const rise=m.userData.aiState==="standing"
+        ?THREE.MathUtils.clamp((m.userData.sleepElapsed-5)/1.4,0,1)
+        :THREE.MathUtils.clamp(m.userData.wakeElapsed/1.5,0,1);
+      m.rotation.x=THREE.MathUtils.lerp(Math.PI/2,0,rise);
+      m.position.y=THREE.MathUtils.lerp(.72,0,rise);
+      m.rotation.y=Math.atan2(dx,dz);
+    }else if(m.userData.aiState==="chasing"){
+      m.rotation.x=0;
+      m.position.y=Math.abs(Math.sin(performance.now()*.006))*.08;
+      m.rotation.y=Math.atan2(dx,dz);
+      if(!hidden&&d<34&&d>1.35){
+        const chaseSpeed=5.15,nx=m.position.x+dx/d*chaseSpeed*dt,nz=m.position.z+dz/d*chaseSpeed*dt;
+        const blockedAt=(x,z)=>scene.children.some(o=>o.userData.solid&&Math.abs(x-o.position.x)<((o.geometry?.parameters?.width||1)/2+.65)&&Math.abs(z-o.position.z)<((o.geometry?.parameters?.depth||1)/2+.65));
+        if(!blockedAt(nx,m.position.z))m.position.x=nx;
+        if(!blockedAt(m.position.x,nz))m.position.z=nz;
+      }
+      if(d<1.65&&started&&!storySequence&&!hidden&&!caught){
+        caught=true;started=false;cutsceneWalking=false;hidden=false;triggerJumpscare();
+      }
     }
   }
   sendTimer+=dt;

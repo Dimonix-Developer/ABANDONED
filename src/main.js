@@ -290,6 +290,15 @@ function buildSchool() {
     }
     zoneBox(side*13.9,.48,26,2.2,.18,4.2,materials.wood);
   }
+  // Doors to adjacent classrooms are visible from the main corridor.
+  for(const side of [-1,1]){
+    for(const z of [22.5,29.5,36.5]){
+      const roomDoor=zoneBox(side*16.48,1.55,z,.14,2.9,2.15,materials.wood);
+      roomDoor.rotation.y=side<0?Math.PI/2:-Math.PI/2;
+      const sign=zoneBox(side*16.36,3.18,z,.09,.38,1.35,materials.dark);
+      sign.rotation.y=side<0?Math.PI/2:-Math.PI/2;
+    }
+  }
   // Benches, bags and a changing area with privacy screens.
   for(const [x,z,c] of [[-10.7,25,0x354c70],[10.7,27,0x704c37],[-10.7,32,0x354c70]]){
     const bag=zoneBox(x,.95,z,.72,.92,.35,mat(c,.75));bag.rotation.y=x<0?.12:-.12;

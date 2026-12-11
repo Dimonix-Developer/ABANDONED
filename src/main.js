@@ -507,6 +507,7 @@ function buildCave() {
   monster.userData.zoneObject=true;
   monster.userData.aiState="sleeping";
   monster.userData.sleepElapsed=0;
+  monster.userData.standElapsed=0;
   monster.userData.wakeElapsed=0;
   monster.userData.wakeReason="";
   monster.userData.sleepRotation=Math.PI/2;

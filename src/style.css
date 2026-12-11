@@ -126,3 +126,8 @@ canvas{display:block;width:100%;height:100%;outline:0}
 /* Mobile: prevent browser gestures stealing the right-side camera drag. */
 #game, #game canvas {touch-action:none;overscroll-behavior:contain}
 #touch-controls, #joystick, #joystick-knob, #interact-touch, #crouch-touch {touch-action:none}
+
+/* Настройки производительности для старых компьютеров. */
+.graphics-setting{display:block;margin:16px 0 8px;color:#c9d8eb;font-size:12px;font-weight:800}
+.graphics-setting select{display:block;width:100%;min-height:44px;margin-top:8px;padding:10px 12px;border:1px solid #7894b766;border-radius:12px;background:#07111f;color:#f4f7fc;font:inherit;font-size:13px}
+.graphics-status{display:block;margin-top:6px;color:#8fbfe4;font-size:11px;font-weight:600}

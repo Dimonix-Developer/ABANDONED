@@ -76,8 +76,17 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x101827);
 scene.fog = new THREE.Fog(0x101827, 18, 58);
 const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.1, 120);
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia("(pointer: coarse)").matches ? 1.35 : 1.7));
+// Автовыбор стартовой графики с учётом возможностей устройства.
+const deviceCores = navigator.hardwareConcurrency || 4;
+const deviceMemory = navigator.deviceMemory || 8;
+const coarsePointer = matchMedia("(pointer: coarse)").matches;
+let graphicsMode = "auto";
+let graphicsLevel = (deviceCores <= 4 || deviceMemory <= 4) ? 0 : (deviceCores <= 6 || deviceMemory <= 6) ? 1 : 2;
+const renderer = new THREE.WebGLRenderer({
+  antialias: graphicsLevel >= 1,
+  powerPreference: "high-performance"
+});
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, graphicsLevel === 0 ? 0.9 : graphicsLevel === 1 ? 1.2 : (coarsePointer ? 1.35 : 1.65)));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -95,6 +104,46 @@ sun.shadow.camera.left = -24; sun.shadow.camera.right = 24;
 sun.shadow.camera.top = 24; sun.shadow.camera.bottom = -24;
 sun.shadow.bias = -0.00025;
 scene.add(sun);
+
+// Низкая графика отключает самые дорогие эффекты, сохраняя геометрию и освещение.
+function applyGraphicsLevel(level, automatic = false) {
+  graphicsLevel = THREE.MathUtils.clamp(level, 0, 2);
+  const low = graphicsLevel === 0;
+  const high = graphicsLevel === 2;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, low ? 0.9 : high ? (coarsePointer ? 1.35 : 1.65) : 1.2));
+  renderer.setSize(innerWidth, innerHeight, false);
+  renderer.shadowMap.enabled = !low;
+  sun.castShadow = !low;
+  sun.shadow.map?.dispose();
+  sun.shadow.map = null;
+  sun.shadow.mapSize.set(high ? 1024 : 512, high ? 1024 : 512);
+  sun.shadow.needsUpdate = true;
+  scene.traverse(object => {
+    if (object.isMesh) {
+      object.castShadow = !low;
+      object.receiveShadow = !low;
+      const mats = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of mats) {
+        if (!material) continue;
+        if ("bumpMap" in material && material.map) {
+          material.bumpMap = low ? null : material.map;
+          material.bumpScale = high ? 0.035 : 0.018;
+          material.needsUpdate = true;
+        }
+      }
+    }
+  });
+  const selector = document.querySelector("#graphics-quality");
+  if (selector && selector.value !== graphicsMode) selector.value = graphicsMode;
+  const names = ["Низкая", "Средняя", "Высокая"];
+  const status = document.querySelector("#graphics-status");
+  if (status) status.textContent = graphicsMode === "auto" ? `Авто · ${names[graphicsLevel]}` : names[graphicsLevel];
+}
+function chooseAutomaticGraphics() {
+  const suggested = (deviceCores <= 4 || deviceMemory <= 4) ? 0 : (deviceCores <= 6 || deviceMemory <= 6) ? 1 : 2;
+  applyGraphicsLevel(suggested);
+}
+
 const fillLight = new THREE.DirectionalLight(0x8dbdff, 0.42);
 fillLight.position.set(8, 6, -5); scene.add(fillLight);
 const lamp = new THREE.PointLight(0xffb56b, 0, 18, 2);
@@ -635,6 +684,13 @@ document.querySelector("#join-button").addEventListener("click",()=>{
   document.querySelector("#menu").classList.add("hidden");
   connectMultiplayer();
 });
+const graphicsSelector = document.querySelector("#graphics-quality");
+graphicsSelector?.addEventListener("change", () => {
+  graphicsMode = graphicsSelector.value;
+  if (graphicsMode === "auto") chooseAutomaticGraphics();
+  else applyGraphicsLevel(Number(graphicsMode));
+});
+applyGraphicsLevel(graphicsLevel);
 document.querySelector("#solo-button").addEventListener("click",()=>{
   document.querySelector("#menu").classList.add("hidden");
   document.querySelector("#connection").textContent="Одиночная игра";
@@ -690,9 +746,28 @@ function triggerJumpscare(){
 }
 const clock=new THREE.Clock();
 let sendTimer=0;
+let performanceElapsed=0;
+let performanceFrames=0;
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),0.05);
+  const gameMenuOpen = !document.querySelector("#menu").classList.contains("hidden");
+  if (graphicsMode === "auto" && started && !gameMenuOpen) {
+    performanceElapsed += dt;
+    performanceFrames++;
+    if (performanceElapsed >= 4) {
+      const measuredFps = performanceFrames / performanceElapsed;
+      if (measuredFps < 27 && graphicsLevel > 0) {
+        applyGraphicsLevel(0);
+        setHint("Автооптимизация: включена низкая графика для плавной игры.");
+      } else if (measuredFps < 39 && graphicsLevel > 1) {
+        applyGraphicsLevel(1);
+        setHint("Автооптимизация: графика снижена, чтобы уменьшить лаги.");
+      }
+      performanceElapsed = 0;
+      performanceFrames = 0;
+    }
+  }
   const keyX = (keys.has("KeyD")||keys.has("ArrowRight")?1:0) - (keys.has("KeyA")||keys.has("ArrowLeft")?1:0);
   const keyY = (keys.has("KeyW")||keys.has("ArrowUp")?1:0) - (keys.has("KeyS")||keys.has("ArrowDown")?1:0);
   const targetMove = new THREE.Vector2(keyX + joystick.x, keyY + joystick.y);

@@ -158,6 +158,10 @@ const sphere = (x,y,z,r,material,parent=scene) => {
 let zone = "school";
 let started = false;
 let hidden = false;
+let crouched = false;
+let hideSpots = [];
+let jumpscareActive = false;
+let caught = false;
 let clueCount = 0;
 let storySequence = null;
 let storyIndex = 0;
@@ -421,6 +425,14 @@ function buildCave() {
  const wet=new THREE.MeshStandardMaterial({color:0x263e50,metalness:.22,roughness:.16,transparent:true,opacity:.72});
  for(const [x,z,r] of [[-8,3,2],[8,18,1.8],[-8,33,2.2],[8,48,1.8],[-8,63,2.1]]){const pool=new THREE.Mesh(new THREE.CircleGeometry(r,28),wet);pool.rotation.x=-Math.PI/2;pool.position.set(x,.012,z);pool.receiveShadow=true;pool.userData.zoneObject=true;scene.add(pool);}
  for(let i=0;i<10;i++){const rock=zoneBox(-4.5+i,.8+(i%3)*.55,-18,1.1,1.5+(i%3)*.9,1.1,materials.rock);rock.userData.solid=true;}
+ hideSpots=[];
+ for(const [hx,hz] of [[0,-5],[-8,19],[8,42]]){
+   const top=zoneBox(hx,.92,hz,2.7,.18,1.55,materials.wood);top.userData.solid=true;
+   for(const dx of [-1.18,1.18])for(const dz of [-.62,.62]){
+     const leg=zoneBox(hx+dx,.43,hz+dz,.13,.86,.13,materials.metal);leg.userData.solid=true;
+   }
+   hideSpots.push({x:hx,z:hz,r:2.1});
+ }
  const cluePositions=[[-8,7],[8,29],[-8,51]];
   for(const [x,z] of cluePositions){
     const beacon=zoneBox(x,.9,z,.18,1.8,.18,materials.glow);beacon.material=new THREE.MeshStandardMaterial({color:0x79d9ff,emissive:0x168acb,emissiveIntensity:2.2});
@@ -460,6 +472,15 @@ function showStory(title,text,button="Продолжить"){
 function hideStory(){document.querySelector("#story").classList.add("hidden");}
 function setHint(t){document.querySelector("#hint").textContent=t||"";}
 function distanceTo(x,z){return Math.hypot(player.position.x-x,player.position.z-z);}
+function toggleCrouch(){
+  if(!started||zone!=="cave"||storySequence||jumpscareActive)return;
+  if(hidden){hidden=false;crouched=false;setHint("Ты выбрался из-под стола.");return;}
+  crouched=!crouched;
+  const nearby=hideSpots.find(p=>distanceTo(p.x,p.z)<p.r);
+  if(crouched&&nearby){hidden=true;player.position.set(nearby.x,0,nearby.z);setHint("Ты спрятался под столом. Не двигайся, пока монстр рядом.");}
+  else if(crouched)setHint("Ты присел. Чтобы спрятаться, подойди к столу и нажми C.");
+  else setHint("Ты встал.");
+}
 function interact(){
   if(!started || storySequence || !document.querySelector("#story").classList.contains("hidden") || !document.querySelector("#menu").classList.contains("hidden"))return;
   if(zone==="school" && schoolExitReady && distanceTo(0,40.5)<3.2){
@@ -621,6 +642,8 @@ document.querySelector("#solo-button").addEventListener("click",()=>{
 document.querySelector("#interact-touch").addEventListener("click",interact);
 addEventListener("keydown",e=>{keys.add(e.code);if(e.code==="KeyE")interact();});
 addEventListener("keyup",e=>keys.delete(e.code));
+addEventListener("keydown",e=>{if(e.code==="KeyC"&&!e.repeat)toggleCrouch();});
+document.querySelector("#crouch-touch")?.addEventListener("click",toggleCrouch);
 renderer.domElement.addEventListener("click",()=>{
   if(matchMedia("(pointer:fine)").matches && started) renderer.domElement.requestPointerLock?.();
 });
@@ -645,6 +668,24 @@ renderer.domElement.addEventListener("pointerup",stopTouchLook);
 renderer.domElement.addEventListener("pointercancel",stopTouchLook);
 
 buildSchool();
+function triggerJumpscare(){
+  if(jumpscareActive)return;
+  jumpscareActive=true;
+  const scare=document.querySelector("#jumpscare");
+  scare?.classList.remove("hidden");scare?.classList.add("active");
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
+    const osc=ac.createOscillator(),gain=ac.createGain();
+    osc.type="sawtooth";osc.frequency.setValueAtTime(105,ac.currentTime);osc.frequency.exponentialRampToValueAtTime(32,ac.currentTime+.5);
+    gain.gain.setValueAtTime(.0001,ac.currentTime);gain.gain.exponentialRampToValueAtTime(.28,ac.currentTime+.035);gain.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.72);
+    osc.connect(gain);gain.connect(ac.destination);osc.start();osc.stop(ac.currentTime+.74);setTimeout(()=>ac.close(),1000);
+  }catch{}
+  setTimeout(()=>{
+    scare?.classList.remove("active");scare?.classList.add("hidden");
+    jumpscareActive=false;caught=false;zone="cave";clueCount=0;buildCave();started=false;
+    showStory("Тебя поймали…","Монстр внезапно выскочил из темноты. Попробуй снова: приседай и прячься под столами, когда он приближается.","Начать заново");
+  },950);
+}
 const clock=new THREE.Clock();
 let sendTimer=0;
 function animate(){
@@ -661,7 +702,7 @@ function animate(){
   const storyOpen = !document.querySelector("#story").classList.contains("hidden");
   const moving = started && !hidden && !menuOpen && !storyOpen && !cutsceneWalking && smoothMove.lengthSq() > 0.0025;
   if (moving) {
-    const speed = keys.has("ShiftLeft") ? 6.0 : 3.7;
+    const speed = hidden ? 0 : crouched ? 1.65 : keys.has("ShiftLeft") ? 6.0 : 3.7;
     // First-person controls: screen-right is world -X when facing +Z.
     const forward = new THREE.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));
     const right = new THREE.Vector3(forward.z,0,-forward.x);
@@ -705,7 +746,7 @@ function animate(){
     player.visible = !firstPerson;
     if(firstPerson){
       const forward = new THREE.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));
-      target = new THREE.Vector3(player.position.x,1.68,player.position.z);
+      target = new THREE.Vector3(player.position.x,hidden?0.68:crouched?1.05:1.68,player.position.z);
       look = target.clone().add(forward.multiplyScalar(6));
       look.y += cameraPitch;
       camera.fov = landscapeCamera ? 78 : 82;
@@ -776,7 +817,7 @@ function animate(){
   }
   if(zone==="cave"&&scene.userData.monster){
     const m=scene.userData.monster,dx=player.position.x-m.position.x,dz=player.position.z-m.position.z,d=Math.hypot(dx,dz);
-    if(d<34&&d>1.35){
+    if(!hidden&&d<34&&d>1.35){
       // The creature is faster than the player and follows continuously nearby.
       const chaseSpeed=5.15,nx=m.position.x+dx/d*chaseSpeed*dt,nz=m.position.z+dz/d*chaseSpeed*dt;
       const blockedAt=(x,z)=>scene.children.some(o=>o.userData.solid&&Math.abs(x-o.position.x)<((o.geometry?.parameters?.width||1)/2+.65)&&Math.abs(z-o.position.z)<((o.geometry?.parameters?.depth||1)/2+.65));
@@ -786,12 +827,8 @@ function animate(){
     }
     m.position.y=Math.abs(Math.sin(performance.now()*.006))*.08;
     m.rotation.y=Math.atan2(dx,dz);
-    if(d<1.35 && started && !storySequence){
-      started=false;
-      cutsceneWalking=false;
-      storySequence=null;
-      showStory("Тебя поймали…","Монстр догнал тебя в пещере. Попробуй снова — двигайся быстрее и обходи препятствия.","Начать заново");
-      setHint("Монстр настиг тебя.");
+    if(d<1.65&&started&&!storySequence&&!hidden&&!caught){
+      caught=true;started=false;cutsceneWalking=false;hidden=false;triggerJumpscare();
     }
   }
   sendTimer+=dt;

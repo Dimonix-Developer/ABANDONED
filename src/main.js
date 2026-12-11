@@ -933,18 +933,19 @@ function animate(){
     const m=scene.userData.monster;
     const dx=player.position.x-m.position.x,dz=player.position.z-m.position.z;
     const d=Math.hypot(dx,dz);
-    const loudMovement=moving&&!hidden&&!crouched&&(keys.has("ShiftLeft")||smoothMove.length()>.82);
-    const carelessClose=!hidden&&!crouched&&d<7;
-    // At first the creature sleeps. After five seconds it slowly stands,
-    // but careful movement does not automatically start a chase.
+    // Обычная ходьба считается осторожной. Монстр реагирует на бег или близость.
+    const loudMovement=moving&&!hidden&&!crouched&&keys.has("ShiftLeft");
+    const carelessClose=!hidden&&!crouched&&d<6.5;
     if(m.userData.aiState==="sleeping"){
       m.userData.sleepElapsed+=dt;
       if(m.userData.sleepElapsed>=5){
         m.userData.aiState="standing";
-        m.userData.wakeElapsed=0;
+        m.userData.standElapsed=0;
+        setHint("Монстр начинает медленно подниматься…");
       }
     }
-    // Running, loud movement or getting too close wakes it fully.
+    if(m.userData.aiState==="standing") m.userData.standElapsed+=dt;
+    // Бег или опасно близкое приближение запускают пробуждение на 3 секунды.
     if((m.userData.aiState==="sleeping"||m.userData.aiState==="standing")&&(loudMovement||carelessClose)){
       m.userData.aiState="waking";
       m.userData.wakeElapsed=0;
@@ -959,14 +960,12 @@ function animate(){
       }
     }
     if(m.userData.aiState==="sleeping"){
-      // A clearly visible sleeping pose.
       m.rotation.x=Math.PI/2;
       m.position.y=.72;
-      m.rotation.y=Math.sin(performance.now()*.0007)*.035;
+      m.rotation.y=0;
     }else if(m.userData.aiState==="standing"||m.userData.aiState==="waking"){
-      // Stand up gradually; the three-second wake-up window is readable.
       const rise=m.userData.aiState==="standing"
-        ?THREE.MathUtils.clamp((m.userData.sleepElapsed-5)/1.4,0,1)
+        ?THREE.MathUtils.clamp(m.userData.standElapsed/1.4,0,1)
         :THREE.MathUtils.clamp(m.userData.wakeElapsed/1.5,0,1);
       m.rotation.x=THREE.MathUtils.lerp(Math.PI/2,0,rise);
       m.position.y=THREE.MathUtils.lerp(.72,0,rise);

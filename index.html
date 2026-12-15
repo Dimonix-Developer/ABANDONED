@@ -71,7 +71,7 @@
 #uchi-splash .studio-content{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;animation:studio-arrive .7s ease both}
 #uchi-splash .voxel-mark{display:grid;grid-template-columns:repeat(4,clamp(23px,6vw,34px));gap:5px;margin-bottom:27px;perspective:500px}
 #uchi-splash .voxel-mark i{display:block;aspect-ratio:1;background:linear-gradient(145deg,#fff 0%,#c9d4e5 48%,#8998ad 100%);box-shadow:inset -5px -5px 0 #53617655,0 8px 18px #0006;border-radius:2px;opacity:0;transform:translate3d(var(--x),var(--y),-100px) rotateX(65deg) rotateY(-35deg) scale(.25);animation:voxel-build .65s cubic-bezier(.16,.8,.25,1.2) forwards;animation-delay:calc(var(--n)*85ms)}
-#uchi-splash .voxel-mark i:nth-child(4n+2),#uchi-splash .voxel-mark i:nth-child(4n+3){visibility:hidden}
+#uchi-splash .voxel-mark i:nth-child(2),#uchi-splash .voxel-mark i:nth-child(3),#uchi-splash .voxel-mark i:nth-child(6),#uchi-splash .voxel-mark i:nth-child(7){visibility:hidden}
 #uchi-splash .studio-wordmark{font-size:clamp(29px,8vw,48px);font-weight:950;letter-spacing:.13em;line-height:1;color:#f5f7fb;text-shadow:0 5px 24px #0008}
 #uchi-splash .studio-wordmark span{display:block;margin-top:12px;font-size:clamp(11px,3vw,15px);letter-spacing:.48em;font-weight:750;color:#aab8ca}
 #uchi-splash .studio-line{height:2px;width:min(210px,65vw);margin-top:30px;background:#ffffff20;overflow:hidden}

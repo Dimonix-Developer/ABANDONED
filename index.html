@@ -63,6 +63,44 @@
     <div class="rotate-card"><div class="rotate-icon">↻</div><h2>Поверни устройство</h2><p>ABANDONED лучше работает в горизонтальном режиме. Поверни телефон боком, чтобы продолжить.</p></div>
   </div>
   </div>
+
+<style>
+#uchi-splash{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;padding:24px;color:#f5f7ff;background:radial-gradient(ellipse at 50% 42%,#293b70 0%,#111a35 48%,#060914 100%);font-family:Inter,system-ui,Arial,sans-serif;opacity:1;visibility:visible;transition:opacity .7s ease,visibility .7s ease}
+#uchi-splash.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+#uchi-splash .splash-stars{position:absolute;inset:-40%;opacity:.42;background-image:radial-gradient(#fff 1px,transparent 1.6px);background-size:39px 39px;animation:uchi-stars 22s linear infinite}
+#uchi-splash .splash-orbit{position:absolute;width:min(78vw,430px);aspect-ratio:1;border:1px solid #a99aff35;border-radius:50%;animation:uchi-orbit 18s linear infinite}
+#uchi-splash .splash-orbit:after{content:"";position:absolute;inset:13%;border:1px dashed #7ce6ff35;border-radius:50%}
+#uchi-splash .splash-core{position:relative;z-index:2;width:min(440px,100%);text-align:center;padding:34px 22px;border:1px solid #ffffff20;border-radius:28px;background:linear-gradient(145deg,#172342b8,#080f22a8);box-shadow:0 24px 90px #0008;backdrop-filter:blur(14px);animation:uchi-enter .8s cubic-bezier(.2,.8,.2,1) both}
+#uchi-splash .splash-brand{font-size:12px;font-weight:950;letter-spacing:.42em;color:#e8eaff}
+#uchi-splash .splash-brand span{color:#b8a4ff}
+#uchi-splash .splash-icon{font-size:clamp(54px,13vw,78px);margin:23px 0 8px;filter:drop-shadow(0 0 22px #a88aff88);animation:uchi-float 2.4s ease-in-out infinite}
+#uchi-splash .splash-title{margin:8px 0;color:#fff;font-size:clamp(27px,7vw,43px);font-weight:950;letter-spacing:.035em;text-shadow:0 4px 28px #9b8cff66}
+#uchi-splash .splash-subtitle{margin:12px 0 27px;color:#b9c5e8;font-size:10px;font-weight:800;letter-spacing:.28em}
+#uchi-splash .splash-track{height:5px;width:min(230px,70%);margin:0 auto 12px;border-radius:9px;overflow:hidden;background:#ffffff20}
+#uchi-splash .splash-track i{display:block;width:0;height:100%;border-radius:9px;background:linear-gradient(90deg,#9b8cff,#62e5db);box-shadow:0 0 14px #9b8cff;animation:uchi-load 2.3s ease forwards}
+#uchi-splash .splash-loading{color:#aab5d7;font-size:10px;letter-spacing:.13em}
+@keyframes uchi-enter{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes uchi-float{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-9px) rotate(4deg)}}
+@keyframes uchi-load{to{width:100%}}
+@keyframes uchi-orbit{to{transform:rotate(360deg)}}
+@keyframes uchi-stars{to{background-position:39px 39px}}
+@media(prefers-reduced-motion:reduce){#uchi-splash *{animation:none!important}#uchi-splash .splash-track i{width:100%}}
+</style>
+<div id="uchi-splash" role="status" aria-label="Загрузка игры ABANDONED">
+  <div class="splash-stars"></div><div class="splash-orbit"></div>
+  <div class="splash-core">
+    <div class="splash-brand">UCHI <span>GAMES</span></div>
+    <div class="splash-icon" aria-hidden="true">🌒</div>
+    <div class="splash-title">ABANDONED</div>
+    <div class="splash-subtitle">THE STORY BEGINS AFTER SCHOOL</div>
+    <div class="splash-track"><i></i></div>
+    <div class="splash-loading">ЗАГРУЗКА ИГРЫ…</div>
+  </div>
+</div>
+<script>
+(()=>{const splash=document.getElementById('uchi-splash');if(!splash)return;const dismiss=()=>{setTimeout(()=>{splash.classList.add('is-leaving');setTimeout(()=>splash.remove(),800)},1800)};if(document.readyState==='complete')dismiss();else window.addEventListener('load',dismiss,{once:true});})();
+</script>
+
   <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}
   </script>

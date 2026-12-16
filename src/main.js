@@ -530,6 +530,8 @@ function buildCave() {
 }
 function setObjective(text){const el=document.querySelector("#objective");el.textContent=text;el.classList.remove("hidden");}
 function showStory(title,text,button="Продолжить"){
+  document.querySelector("#story-title").classList.remove("ending-title");
+  document.querySelector("#story-text").classList.remove("ending-subtitle");
   document.querySelector("#story-title").textContent=title;
   document.querySelector("#story-text").textContent=text;
   document.querySelector("#start-button").textContent=button;

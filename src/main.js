@@ -217,6 +217,8 @@ let storyIndex = 0;
 let cutsceneWalking = false;
 let doorIntroActive = false;
 let schoolExitReady = false;
+let endingSequenceActive = false;
+let endingScreen = false;
 let cameraPitch = 0;
 let touchLookPointer = null;
 let lastTouchLookX = 0;
@@ -587,8 +589,15 @@ function interact(){
       }
     }
     if(distanceTo(0,72)<4 && clueCount>=3){
-      showStory("Выход найден","Вы собрали все подсказки и нашли узкий проход наружу. Глава 1 завершена!","Сыграть снова");
-      started=false; return;
+      endingSequenceActive=true;endingScreen=false;cutsceneWalking=true;
+      hidden=false;crouched=false;player.position.set(0,0,68.5);player.rotation.y=0;cameraPitch=0;
+      setObjective("Глава 1 · Завершение");
+      storySequence=[
+        {title:"Последний тоннель",text:"Впереди появляется яркий дневной свет. Вы проходите последние метры и наконец выбираетесь из пещеры."},
+        {title:"Снаружи",text:"Холодный воздух, ветер и открытое небо. Даня и Боря выходят следом. На несколько секунд все просто молчат."},
+        {title:"Это ещё не конец",text:"Позади остаётся пещера. Но глубоко внутри на мгновение вспыхивает странный свет… История этой ночи ещё не закончена."}
+      ];
+      storyIndex=0;showStory(storySequence[0].title,storySequence[0].text,"Далее");return;
     }
     if(distanceTo(0,72)<4){setHint("Выход уже виден! Сначала собери все 3 подсказки.");return;}
     if(scene.userData.monster && distanceTo(scene.userData.monster.position.x,scene.userData.monster.position.z)<7){setHint("Монстр рядом! Уходи в боковой тоннель и продолжай путь.");return;}
@@ -644,9 +653,22 @@ function updateOrientationNotice() {
   document.body.classList.toggle("portrait-game", needsRotate);
 }
 document.querySelector("#start-button").addEventListener("click",()=>{
+  if(endingScreen){
+    endingScreen=false;endingSequenceActive=false;storySequence=null;storyIndex=0;
+    cutsceneWalking=false;started=false;zone="school";clueCount=0;buildSchool();
+    hideStory();document.querySelector("#menu").classList.remove("hidden");
+    setHint("Глава 1 завершена. Спасибо за игру!");return;
+  }
   if(storySequence){
     storyIndex++;
     if(storyIndex<storySequence.length)showStory(storySequence[storyIndex].title,storySequence[storyIndex].text,"Далее");
+    else if(endingSequenceActive){
+      endingSequenceActive=false;endingScreen=true;storySequence=null;storyIndex=0;
+      cutsceneWalking=false;started=false;
+      showStory("ABANDONED","2 Coming soon...","В меню");
+      document.querySelector("#story-title").classList.add("ending-title");
+      document.querySelector("#story-text").classList.add("ending-subtitle");
+    }
     else if(doorIntroActive){
       doorIntroActive=false;cutsceneWalking=true;storySequence=null;
       zone="exterior";buildExterior();

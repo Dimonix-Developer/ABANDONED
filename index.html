@@ -27,6 +27,7 @@
       <h1 id="story-title">Заброшенное место</h1>
       <p id="story-text">Урок закончился. Друзья собрались после школы и решили проверить старую пещеру за городом.</p>
       <button id="start-button">Выбрать режим</button>
+      <button id="exit-button" class="secondary hidden" type="button">Выйти из игры</button>
     </section>
     <section id="menu" class="panel hidden">
       <h2>ABANDONED</h2>
@@ -65,38 +66,36 @@
   </div>
 
 <style>
-#uchi-splash{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;padding:24px;color:#fff;background:radial-gradient(ellipse at 50% 45%,#27334d 0%,#111827 48%,#07090e 100%);font-family:Inter,system-ui,Arial,sans-serif;opacity:1;visibility:visible;transition:opacity .8s ease,visibility .8s ease}
+#uchi-splash{position:fixed;inset:0;z-index:99999;overflow:hidden;background:#ed2635;color:#fff;font-family:Arial,Helvetica,sans-serif;display:grid;place-items:center;opacity:1;visibility:visible;transition:opacity .65s ease,visibility .65s ease}
 #uchi-splash.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
-#uchi-splash .studio-noise{position:absolute;inset:0;opacity:.13;background-image:linear-gradient(#fff1 1px,transparent 1px),linear-gradient(90deg,#fff1 1px,transparent 1px);background-size:42px 42px;mask-image:radial-gradient(ellipse,#000,transparent 75%)}
-#uchi-splash .studio-content{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;animation:studio-arrive .7s ease both}
-#uchi-splash .voxel-mark{display:grid;grid-template-columns:repeat(4,clamp(23px,6vw,34px));gap:5px;margin-bottom:27px;perspective:500px}
-#uchi-splash .voxel-mark i{display:block;aspect-ratio:1;background:linear-gradient(145deg,#fff 0%,#c9d4e5 48%,#8998ad 100%);box-shadow:inset -5px -5px 0 #53617655,0 8px 18px #0006;border-radius:2px;opacity:0;transform:translate3d(var(--x),var(--y),-100px) rotateX(65deg) rotateY(-35deg) scale(.25);animation:voxel-build .65s cubic-bezier(.16,.8,.25,1.2) forwards;animation-delay:calc(var(--n)*85ms)}
-#uchi-splash .voxel-mark i:nth-child(2),#uchi-splash .voxel-mark i:nth-child(3),#uchi-splash .voxel-mark i:nth-child(6),#uchi-splash .voxel-mark i:nth-child(7){visibility:hidden}
-#uchi-splash .studio-wordmark{font-size:clamp(29px,8vw,48px);font-weight:950;letter-spacing:.13em;line-height:1;color:#f5f7fb;text-shadow:0 5px 24px #0008}
-#uchi-splash .studio-wordmark span{display:block;margin-top:12px;font-size:clamp(11px,3vw,15px);letter-spacing:.48em;font-weight:750;color:#aab8ca}
-#uchi-splash .studio-line{height:2px;width:min(210px,65vw);margin-top:30px;background:#ffffff20;overflow:hidden}
-#uchi-splash .studio-line i{display:block;height:100%;width:0;background:#e8eef8;animation:studio-progress 2.8s ease forwards}
-#uchi-splash .studio-loading{margin-top:12px;font-size:9px;letter-spacing:.25em;color:#9eacbf}
-@keyframes voxel-build{to{opacity:1;transform:translate3d(0,0,0) rotateX(-18deg) rotateY(-25deg) scale(1)}}
-@keyframes studio-arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-@keyframes studio-progress{to{width:100%}}
-@media(prefers-reduced-motion:reduce){#uchi-splash *{animation-duration:.01ms!important;animation-delay:0ms!important}#uchi-splash .voxel-mark i{opacity:1;transform:none}}
+#uchi-splash:before{content:"";position:absolute;inset:0 0 0 50%;background:#050505;transform:scaleX(0);transform-origin:right;animation:ab-panel .55s cubic-bezier(.7,0,.2,1) .18s forwards}
+#uchi-splash:after{content:"";position:absolute;inset:0;opacity:.13;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,#fff 4px,transparent 5px);mix-blend-mode:soft-light}
+#uchi-splash .ab-mark{position:relative;z-index:2;width:min(760px,88vw);text-align:center;filter:drop-shadow(0 8px 0 #0002)}
+#uchi-splash .ab-word{display:flex;justify-content:center;align-items:center;gap:clamp(1px,.55vw,7px);font-size:clamp(38px,9vw,100px);font-weight:950;letter-spacing:-.075em;line-height:.95}
+#uchi-splash .ab-word span{display:inline-block;opacity:0;transform:translate3d(var(--dx),var(--dy),0) rotate(var(--rot)) scale(.25);animation:ab-letter .62s cubic-bezier(.16,.8,.25,1.15) forwards;animation-delay:calc(var(--i)*65ms + .35s);text-shadow:3px 4px 0 #0002}
+#uchi-splash .ab-studios{margin-top:13px;font-size:clamp(10px,2vw,17px);font-weight:800;letter-spacing:.55em;padding-left:.55em;opacity:0;animation:ab-sub .5s ease 1.15s forwards}
+#uchi-splash .ab-word.final{position:absolute;inset:0;align-items:center;opacity:0;transform:scale(1.05);letter-spacing:.015em;font-size:clamp(30px,7vw,76px)}
+#uchi-splash.switch .ab-word.first{animation:ab-glitch-out .42s steps(3,end) forwards}
+#uchi-splash.switch .ab-word.final{animation:ab-glitch-in .7s steps(5,end)  forwards}
+#uchi-splash .ab-studios.hide{animation:ab-glitch-out .28s steps(3,end) forwards}
+#uchi-splash .ab-tag{position:absolute;z-index:3;bottom:10%;left:0;right:0;text-align:center;font-size:9px;letter-spacing:.38em;color:#ffffffa8;opacity:0;animation:ab-sub .45s ease 3.2s forwards}
+@keyframes ab-panel{to{transform:scaleX(1)}}
+@keyframes ab-letter{to{opacity:1;transform:translate3d(0,0,0) rotate(0) scale(1)}}
+@keyframes ab-sub{to{opacity:1}}
+@keyframes ab-glitch-out{0%{opacity:1;filter:none;transform:translateX(0)}35%{opacity:.9;filter:blur(2px);transform:translateX(-8px) skewX(-12deg)}70%{opacity:.25;filter:blur(5px);transform:translateX(8px) skewX(15deg)}100%{opacity:0;transform:scale(.88);filter:blur(8px)}}
+@keyframes ab-glitch-in{0%{opacity:0;filter:blur(8px);transform:translateX(14px) skewX(15deg) scale(.9);clip-path:inset(40% 0)}25%{opacity:1;clip-path:inset(0 0 55% 0)}45%{clip-path:inset(48% 0 0 0);transform:translateX(-5px)}70%{clip-path:inset(0);transform:translateX(3px)}100%{opacity:1;filter:none;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#uchi-splash *{animation-duration:.01ms!important;animation-delay:0ms!important}}
 </style>
-<div id="uchi-splash" role="status" aria-label="Загрузка игры UCHI STUDIOS">
-  <div class="studio-noise"></div>
-  <div class="studio-content">
-    <div class="voxel-mark" aria-hidden="true">
-      <i style="--n:0;--x:-90px;--y:-60px"></i><i style="--n:1;--x:-30px;--y:-100px"></i><i style="--n:2;--x:30px;--y:-100px"></i><i style="--n:3;--x:90px;--y:-60px"></i>
-      <i style="--n:4;--x:-100px;--y:0"></i><i style="--n:5;--x:-35px;--y:-25px"></i><i style="--n:6;--x:35px;--y:-25px"></i><i style="--n:7;--x:100px;--y:0"></i>
-      <i style="--n:8;--x:-90px;--y:60px"></i><i style="--n:9;--x:-30px;--y:100px"></i><i style="--n:10;--x:30px;--y:100px"></i><i style="--n:11;--x:90px;--y:60px"></i>
-    </div>
-    <div class="studio-wordmark">UCHI<span>STUDIOS</span></div>
-    <div class="studio-line"><i></i></div>
-    <div class="studio-loading">ЗАГРУЗКА ИГРЫ…</div>
+<div id="uchi-splash" role="status" aria-label="UCHI STUDIOS представляет ABANDONED">
+  <div class="ab-mark">
+    <div class="ab-word first" aria-hidden="true"><span style="--i:0;--dx:-80px;--dy:-40px;--rot:-22deg">U</span><span style="--i:1;--dx:45px;--dy:60px;--rot:18deg">C</span><span style="--i:2;--dx:-35px;--dy:70px;--rot:-15deg">H</span><span style="--i:3;--dx:90px;--dy:-50px;--rot:25deg">I</span></div>
+    <div class="ab-studios">STUDIOS</div>
+    <div class="ab-word final" aria-hidden="true"><span>A</span><span>B</span><span>A</span><span>N</span><span>D</span><span>O</span><span>N</span><span>E</span><span>D</span></div>
   </div>
+  <div class="ab-tag">A UCHI STUDIOS GAME</div>
 </div>
 <script>
-(()=>{const splash=document.getElementById('uchi-splash');if(!splash)return;let loaded=document.readyState==='complete';const start=performance.now();const finish=()=>{const wait=Math.max(0,2800-(performance.now()-start));setTimeout(()=>{splash.classList.add('is-leaving');setTimeout(()=>splash.remove(),850)},wait)};if(loaded)finish();else window.addEventListener('load',finish,{once:true});})();
+(()=>{const splash=document.getElementById("uchi-splash");if(!splash)return;const start=performance.now();let finished=false;const finish=()=>{if(finished)return;finished=true;const wait=Math.max(0,5000-(performance.now()-start));setTimeout(()=>{splash.classList.add("is-leaving");setTimeout(()=>splash.remove(),700)},wait)};setTimeout(()=>{splash.classList.add("switch");splash.querySelector(".ab-studios")?.classList.add("hide")},2450);if(document.readyState==="complete")finish();else window.addEventListener("load",finish,{once:true});setTimeout(finish,8500)})();
 </script>
 <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}

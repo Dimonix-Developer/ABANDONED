@@ -727,10 +727,19 @@ document.querySelector("#start-button").addEventListener("click",()=>{
 });
 document.querySelector("#exit-button")?.addEventListener("click",()=>{
   if(window.uchiApp?.quit){window.uchiApp.quit();return;}
-  window.close();
-  setTimeout(()=>{
-    if(!window.closed)setHint("Браузер не разрешает закрывать вкладку автоматически. Закрой вкладку ABANDONED, чтобы выйти из игры.");
-  },120);
+  // Browsers intentionally prevent ordinary pages from closing their own tabs.
+  // Leave fullscreen first and show a clear, accessible exit instruction.
+  document.exitFullscreen?.().catch?.(()=>{});
+  document.querySelector("#exit-help")?.classList.remove("hidden");
+  document.querySelector("#exit-return-button")?.classList.remove("hidden");
+  document.querySelector("#exit-button")?.classList.add("hidden");
+  setHint("Выход из ABANDONED");
+});
+document.querySelector("#exit-return-button")?.addEventListener("click",()=>{
+  document.querySelector("#exit-help")?.classList.add("hidden");
+  document.querySelector("#exit-return-button")?.classList.add("hidden");
+  document.querySelector("#exit-button")?.classList.remove("hidden");
+  setHint("Можно продолжить игру или закрыть вкладку браузера.");
 });
 document.querySelector("#join-button").addEventListener("click",()=>{
   if (!chatlyUsername) { setHint("Для онлайн-игры войди через Chatly ID."); return; }

@@ -206,6 +206,7 @@ const sphere = (x,y,z,r,material,parent=scene) => {
 
 let zone = "school";
 let started = false;
+let paused = false;
 let hidden = false;
 let crouched = false;
 let hideSpots = [];
@@ -529,6 +530,17 @@ function buildCave() {
  setObjective("Задача: пройди длинный лабиринт, найди 3 подсказки и отыщи дальний выход.");
 }
 function setObjective(text){const el=document.querySelector("#objective");el.textContent=text;el.classList.remove("hidden");}
+function setPaused(value){
+  paused=Boolean(value);
+  document.querySelector("#pause-panel")?.classList.toggle("hidden",!paused);
+  document.querySelector("#pause-button")?.classList.toggle("hidden",!started||paused);
+  if(paused){keys.clear();joystick.set(0,0);smoothMove.set(0,0);document.exitPointerLock?.();}
+  else if(started)setHint("Игра продолжается.");
+}
+function togglePause(){
+  if(!started||storySequence||endingScreen||jumpscareActive)return;
+  setPaused(!paused);
+}
 function showStory(title,text,button="Продолжить"){
   document.querySelector("#story-title").classList.remove("ending-title");
   document.querySelector("#story-text").classList.remove("ending-subtitle");
@@ -733,16 +745,25 @@ graphicsSelector?.addEventListener("change", () => {
 });
 applyGraphicsLevel(graphicsLevel);
 document.querySelector("#solo-button").addEventListener("click",()=>{
+  setPaused(false);
   document.querySelector("#menu").classList.add("hidden");
   document.querySelector("#connection").textContent="Одиночная игра";
   touchControls?.classList.remove("hidden");
   requestLandscape();
 });
 document.querySelector("#interact-touch").addEventListener("click",interact);
-addEventListener("keydown",e=>{keys.add(e.code);if(e.code==="KeyE")interact();});
+addEventListener("keydown",e=>{if(e.code==="Escape"){e.preventDefault();togglePause();return;}if(paused)return;keys.add(e.code);if(e.code==="KeyE")interact();});
 addEventListener("keyup",e=>keys.delete(e.code));
-addEventListener("keydown",e=>{if(e.code==="KeyC"&&!e.repeat)toggleCrouch();});
+addEventListener("keydown",e=>{if(!paused&&e.code==="KeyC"&&!e.repeat)toggleCrouch();});
 document.querySelector("#crouch-touch")?.addEventListener("click",toggleCrouch);
+document.querySelector("#pause-button")?.addEventListener("click",togglePause);
+document.querySelector("#resume-button")?.addEventListener("click",()=>setPaused(false));
+document.querySelector("#restart-button")?.addEventListener("click",()=>{
+  setPaused(false);started=false;storySequence=null;storyIndex=0;endingScreen=false;endingSequenceActive=false;
+  cutsceneWalking=false;doorIntroActive=false;schoolExitReady=false;clueCount=0;zone="school";buildSchool();
+  document.querySelector("#pause-button")?.classList.add("hidden");document.querySelector("#menu")?.classList.add("hidden");
+  showStory("Заброшенное место","Урок закончился. Друзья собрались после школы и решили проверить старую пещеру за городом.","Начать главу");
+});
 renderer.domElement.addEventListener("click",()=>{
   if(matchMedia("(pointer:fine)").matches && started) renderer.domElement.requestPointerLock?.();
 });
@@ -792,6 +813,7 @@ let performanceFrames=0;
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),0.05);
+  if(paused){renderer.render(scene,camera);return;}
   const gameMenuOpen = !document.querySelector("#menu").classList.contains("hidden");
   if (graphicsMode === "auto" && started && !gameMenuOpen) {
     performanceElapsed += dt;

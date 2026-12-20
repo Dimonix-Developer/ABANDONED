@@ -606,14 +606,15 @@ function interact(){
       endingSequenceActive=true;endingScreen=false;cutsceneWalking=true;
       hidden=false;crouched=false;player.position.set(0,0,68.5);player.rotation.y=0;cameraPitch=0;
       setObjective("Глава 1 · Завершение");
+      setHint("Вы нашли выход. Последний шаг — наружу.");
       storySequence=[
-        {title:"Последний тоннель",text:"Впереди появляется яркий дневной свет. Вы проходите последние метры и наконец выбираетесь из пещеры."},
-        {title:"Снаружи",text:"Холодный воздух, ветер и открытое небо. Даня и Боря выходят следом. На несколько секунд все просто молчат."},
+        {title:"Последний тоннель",text:"Свет впереди становится всё ярче. Даня первым замечает проход наружу: «Это он! Мы выбрались!»"},
+        {title:"Снаружи",text:"Вы выходите из пещеры. Холодный воздух, ветер и открытое небо. Даня и Боря выходят следом."},
         {title:"Это ещё не конец",text:"Позади остаётся пещера. Но глубоко внутри на мгновение вспыхивает странный свет… История этой ночи ещё не закончена."}
       ];
       storyIndex=0;showStory(storySequence[0].title,storySequence[0].text,"Далее");return;
     }
-    if(distanceTo(0,72)<4){setHint("Выход уже виден! Сначала собери все 3 подсказки.");return;}
+    if(distanceTo(0,72)<4){setHint("Выход найден, но проход не откроется. Осталось подсказок: "+(3-clueCount)+".");return;}
     if(scene.userData.monster && distanceTo(scene.userData.monster.position.x,scene.userData.monster.position.z)<7){setHint("Монстр рядом! Уходи в боковой тоннель и продолжай путь.");return;}
   }
 }
@@ -908,7 +909,10 @@ function animate(){
   camera.position.lerp(target,1-Math.pow(0.001,dt));
   camera.updateProjectionMatrix();camera.lookAt(look);
   if(zone==="school"&&started&&distanceTo(0,11.5)<3)setHint(scene.userData.classDoor?.userData.isOpen?"🚪 Дверь открыта — выходи":"🚪 Закрытая дверь — нажми «Действие»");
-  else if(zone==="cave"&&clueCount<3){const near=[[-8,7],[8,29],[-8,51]].find(([x,z])=>distanceTo(x,z)<3);if(near)setHint("✨ Подсказка рядом — нажми E, чтобы изучить");}
+  else if(zone==="cave"&&started&&!storySequence){
+    if(distanceTo(0,72)<4)setHint(clueCount>=3?"🌤️ Выход открыт — нажми E / «Действие», чтобы выбраться":"🚧 Выход впереди закрыт. Подсказки: "+clueCount+"/3");
+    else if(clueCount<3){const near=[[-8,7],[8,29],[-8,51]].find(([x,z])=>distanceTo(x,z)<3);if(near)setHint("✨ Подсказка рядом — нажми E / «Действие», чтобы изучить");}
+  }
   if (zone === "cave") {
     lamp.position.set(player.position.x, 2.8, player.position.z);
     lamp.intensity = 2.25 + Math.sin(performance.now() * 0.004) * 0.12;

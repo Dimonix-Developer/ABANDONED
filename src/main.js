@@ -1058,5 +1058,5 @@ document.querySelector("#fullscreen-button")?.addEventListener("click", async ()
   } catch { setHint("Полный экран недоступен в этом браузере."); }
 });
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(err => console.warn("PWA offline cache:", err)));
+  addEventListener("load", () => navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(registration => registration.update()).catch(err => console.warn("PWA offline cache:", err)));
 }

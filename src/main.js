@@ -658,7 +658,7 @@ document.querySelector("#start-button").addEventListener("click",()=>{
   if(endingScreen){
     endingScreen=false;endingSequenceActive=false;storySequence=null;storyIndex=0;
     cutsceneWalking=false;started=false;zone="school";clueCount=0;buildSchool();
-    hideStory();document.querySelector("#menu").classList.remove("hidden");
+    hideStory();document.querySelector("#exit-button")?.classList.add("hidden");document.querySelector("#menu").classList.remove("hidden");
     setHint("Глава 1 завершена. Спасибо за игру!");return;
   }
   if(storySequence){
@@ -667,7 +667,8 @@ document.querySelector("#start-button").addEventListener("click",()=>{
     else if(endingSequenceActive){
       endingSequenceActive=false;endingScreen=true;storySequence=null;storyIndex=0;
       cutsceneWalking=false;started=false;
-      showStory("ABANDONED","2 Coming soon...","В меню");
+      showStory("ABANDONED","ГЛАВА 1 ЗАВЕРШЕНА · ПРОДОЛЖЕНИЕ СКОРО","В меню");
+      document.querySelector("#exit-button")?.classList.remove("hidden");
       document.querySelector("#story-title").classList.add("ending-title");
       document.querySelector("#story-text").classList.add("ending-subtitle");
     }
@@ -711,6 +712,13 @@ document.querySelector("#start-button").addEventListener("click",()=>{
   } else if(zone==="cave"){hideStory();} else {
     zone="school";clueCount=0;buildSchool();hideStory();started=true;requestLandscape();
   }
+});
+document.querySelector("#exit-button")?.addEventListener("click",()=>{
+  if(window.uchiApp?.quit){window.uchiApp.quit();return;}
+  window.close();
+  setTimeout(()=>{
+    if(!window.closed)setHint("Браузер не разрешает закрывать вкладку автоматически. Закрой вкладку ABANDONED, чтобы выйти из игры.");
+  },120);
 });
 document.querySelector("#join-button").addEventListener("click",()=>{
   if (!chatlyUsername) { setHint("Для онлайн-игры войди через Chatly ID."); return; }

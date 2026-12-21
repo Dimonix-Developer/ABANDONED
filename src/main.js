@@ -608,9 +608,10 @@ function interact(){
       setObjective("Глава 1 · Завершение");
       setHint("Вы нашли выход. Последний шаг — наружу.");
       storySequence=[
-        {title:"Последний тоннель",text:"Свет впереди становится всё ярче. Даня первым замечает проход наружу: «Это он! Мы выбрались!»"},
-        {title:"Снаружи",text:"Вы выходите из пещеры. Холодный воздух, ветер и открытое небо. Даня и Боря выходят следом."},
-        {title:"Это ещё не конец",text:"Позади остаётся пещера. Но глубоко внутри на мгновение вспыхивает странный свет… История этой ночи ещё не закончена."}
+        {title:"Последний тоннель",text:"Впереди появляется свет. Вы ускоряете шаг и наконец выбираетесь из пещеры. Позади выходит Боря. Кажется, самое страшное уже позади."},
+        {title:"Под открытым небом",text:"Холодный воздух, ветер и звёзды. Боря переводит дыхание и вдруг оглядывается: «Подожди… А где Даня?» Вы смотрите друг на друга. Дани рядом нет."},
+        {title:"Мы забыли Даню…",text:"Вы вспоминаете, что Даня шёл последним. Похоже, вы оставили его где-то внутри пещеры. Из темноты доносится едва слышный голос: «Эй… Вы где?» Боря шепчет: «Нам нужно за ним вернуться…»"},
+        {title:"Продолжение следует",text:"Вы оборачиваетесь к чёрному входу. На этот раз пещера кажется ещё страшнее. Даня остался там. И ваша история ещё не закончена…"}
       ];
       storyIndex=0;showStory(storySequence[0].title,storySequence[0].text,"Далее");return;
     }
@@ -680,7 +681,7 @@ document.querySelector("#start-button").addEventListener("click",()=>{
     else if(endingSequenceActive){
       endingSequenceActive=false;endingScreen=true;storySequence=null;storyIndex=0;
       cutsceneWalking=false;started=false;
-      showStory("ABANDONED","ГЛАВА 1 ЗАВЕРШЕНА · ПРОДОЛЖЕНИЕ СКОРО","В меню");
+      showStory("ABANDONED","ГЛАВА 1 ЗАВЕРШЕНА · ДАНЯ ОСТАЛСЯ В ПЕЩЕРЕ · ГЛАВА 2 — COMING SOON","В меню");
       document.querySelector("#exit-button")?.classList.remove("hidden");
       document.querySelector("#story-title").classList.add("ending-title");
       document.querySelector("#story-text").classList.add("ending-subtitle");

@@ -69,37 +69,114 @@
   </div>
   </div>
 
+
 <style>
-#uchi-splash{position:fixed;inset:0;z-index:99999;overflow:hidden;background:#ed2635;color:#fff;font-family:Arial,Helvetica,sans-serif;display:grid;place-items:center;opacity:1;visibility:visible;transition:opacity .65s ease,visibility .65s ease}
+#uchi-splash{position:fixed;inset:0;z-index:99999;overflow:hidden;background:#ed2635;color:#fff;font-family:Arial,Helvetica,sans-serif;display:grid;place-items:center;opacity:1;visibility:visible;transition:opacity .7s ease,visibility .7s ease}
 #uchi-splash.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
-#uchi-splash:before{content:"";position:absolute;inset:0 0 0 50%;background:#050505;transform:scaleX(0);transform-origin:right;animation:ab-panel .55s cubic-bezier(.7,0,.2,1) .18s forwards}
-#uchi-splash:after{content:"";position:absolute;inset:0;opacity:.13;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,#fff 4px,transparent 5px);mix-blend-mode:soft-light}
-#uchi-splash .ab-mark{position:relative;z-index:2;width:min(760px,88vw);text-align:center;filter:drop-shadow(0 8px 0 #0002)}
-#uchi-splash .ab-word{display:flex;justify-content:center;align-items:center;gap:clamp(1px,.55vw,7px);font-size:clamp(38px,9vw,100px);font-weight:950;letter-spacing:-.075em;line-height:.95}
-#uchi-splash .ab-word span{display:inline-block;opacity:0;transform:translate3d(var(--dx),var(--dy),0) rotate(var(--rot)) scale(.25);animation:ab-letter .62s cubic-bezier(.16,.8,.25,1.15) forwards;animation-delay:calc(var(--i)*65ms + .35s);text-shadow:3px 4px 0 #0002}
-#uchi-splash .ab-studios{margin-top:13px;font-size:clamp(10px,2vw,17px);font-weight:800;letter-spacing:.55em;padding-left:.55em;opacity:0;animation:ab-sub .5s ease 1.15s forwards}
-#uchi-splash .ab-word.final{position:absolute;inset:0;align-items:center;opacity:0;transform:scale(1.05);letter-spacing:.015em;font-size:clamp(30px,7vw,76px)}
-#uchi-splash.switch .ab-word.first{animation:ab-glitch-out .42s steps(3,end) forwards}
-#uchi-splash.switch .ab-word.final{animation:ab-glitch-in .7s steps(5,end)  forwards}
-#uchi-splash .ab-studios.hide{animation:ab-glitch-out .28s steps(3,end) forwards}
-#uchi-splash .ab-tag{position:absolute;z-index:3;bottom:10%;left:0;right:0;text-align:center;font-size:9px;letter-spacing:.38em;color:#ffffffa8;opacity:0;animation:ab-sub .45s ease 3.2s forwards}
-@keyframes ab-panel{to{transform:scaleX(1)}}
-@keyframes ab-letter{to{opacity:1;transform:translate3d(0,0,0) rotate(0) scale(1)}}
-@keyframes ab-sub{to{opacity:1}}
-@keyframes ab-glitch-out{0%{opacity:1;filter:none;transform:translateX(0)}35%{opacity:.9;filter:blur(2px);transform:translateX(-8px) skewX(-12deg)}70%{opacity:.25;filter:blur(5px);transform:translateX(8px) skewX(15deg)}100%{opacity:0;transform:scale(.88);filter:blur(8px)}}
-@keyframes ab-glitch-in{0%{opacity:0;filter:blur(8px);transform:translateX(14px) skewX(15deg) scale(.9);clip-path:inset(40% 0)}25%{opacity:1;clip-path:inset(0 0 55% 0)}45%{clip-path:inset(48% 0 0 0);transform:translateX(-5px)}70%{clip-path:inset(0);transform:translateX(3px)}100%{opacity:1;filter:none;transform:scale(1)}}
-@media(prefers-reduced-motion:reduce){#uchi-splash *{animation-duration:.01ms!important;animation-delay:0ms!important}}
+#uchi-splash:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.1;background:repeating-linear-gradient(0deg,transparent 0 3px,#fff 4px,transparent 5px);mix-blend-mode:soft-light}
+#uchi-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#uchi-splash .ab-tag{position:absolute;z-index:2;bottom:10%;left:0;right:0;text-align:center;font-size:9px;font-weight:800;letter-spacing:.38em;color:#ffffffb8;opacity:0;animation:uchi-tag-in .5s ease 1.2s forwards}
+@keyframes uchi-tag-in{to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#uchi-splash{transition:none}#uchi-splash .ab-tag{animation:none;opacity:1}}
 </style>
 <div id="uchi-splash" role="status" aria-label="UCHI STUDIOS представляет ABANDONED">
-  <div class="ab-mark">
-    <div class="ab-word first" aria-hidden="true"><span style="--i:0;--dx:-80px;--dy:-40px;--rot:-22deg">U</span><span style="--i:1;--dx:45px;--dy:60px;--rot:18deg">C</span><span style="--i:2;--dx:-35px;--dy:70px;--rot:-15deg">H</span><span style="--i:3;--dx:90px;--dy:-50px;--rot:25deg">I</span></div>
-    <div class="ab-studios">STUDIOS</div>
-    <div class="ab-word final" aria-hidden="true"><span>A</span><span>B</span><span>A</span><span>N</span><span>D</span><span>O</span><span>N</span><span>E</span><span>D</span></div>
-  </div>
+  <canvas id="uchi-canvas" aria-hidden="true"></canvas>
   <div class="ab-tag">A UCHI STUDIOS GAME</div>
 </div>
 <script>
-(()=>{const splash=document.getElementById("uchi-splash");if(!splash)return;const start=performance.now();let finished=false;const finish=()=>{if(finished)return;finished=true;const wait=Math.max(0,5000-(performance.now()-start));setTimeout(()=>{splash.classList.add("is-leaving");setTimeout(()=>splash.remove(),700)},wait)};setTimeout(()=>{splash.classList.add("switch");splash.querySelector(".ab-studios")?.classList.add("hide")},2450);if(document.readyState==="complete")finish();else window.addEventListener("load",finish,{once:true});setTimeout(finish,8500)})();
+(()=>{
+ const splash=document.getElementById("uchi-splash");
+ const canvas=document.getElementById("uchi-canvas");
+ if(!splash||!canvas)return;
+ const ctx=canvas.getContext("2d");
+ const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ let w=0,h=0,dpr=1,tiles=[],phase="build",phaseStart=0,sceneStart=performance.now(),raf=0,done=false;
+ const rand=(a,b)=>a+Math.random()*(b-a);
+ function resize(){
+   dpr=Math.min(window.devicePixelRatio||1,2);w=window.innerWidth;h=window.innerHeight;
+   canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+   ctx.setTransform(dpr,0,0,dpr,0,0);
+   if(!tiles.length)makeScene("UCHI");
+ }
+ function makeScene(word){
+   const off=document.createElement("canvas"),ox=off.getContext("2d");
+   off.width=Math.ceil(w);off.height=Math.ceil(h);
+   const compact=w<520;
+   const mainSize=Math.min(w/(word.length*(word==="ABANDONED"?.72:.78)),h*.22,word==="ABANDONED"?82:112);
+   ox.fillStyle="#fff";ox.textAlign="center";ox.textBaseline="middle";
+   ox.font="900 "+Math.max(28,mainSize)+"px Arial,Helvetica,sans-serif";
+   if("letterSpacing" in ox)ox.letterSpacing=word==="ABANDONED"?"-2px":"1px";
+   ox.fillText(word,w/2,h/2-(word==="UCHI"?18:0));
+   if(word==="UCHI"){
+     ox.font="800 "+Math.max(10,Math.min(17,w*.025))+"px Arial,Helvetica,sans-serif";
+     if("letterSpacing" in ox)ox.letterSpacing="7px";
+     ox.fillText("S T U D I O S",w/2,h/2+mainSize*.52);
+   }
+   const data=ox.getImageData(0,0,off.width,off.height).data;
+   const cell=compact?6:8, next=[];
+   for(let y=0;y<h;y+=cell)for(let x=0;x<w;x+=cell){
+     const idx=(Math.floor(y)*off.width+Math.floor(x))*4+3;
+     if(data[idx]>90){
+       const tx=x+cell/2,ty=y+cell/2;
+       next.push({x:rand(w*.12,w*.88),y:rand(-h*.2,h*1.2),tx,ty,rot:rand(-Math.PI,Math.PI),delay:rand(0,.35),size:cell*rand(.75,1.08),alpha:0,seed:rand(0,10)});
+     }
+   }
+   tiles=next;phase="build";phaseStart=performance.now();
+ }
+ function draw(now){
+   if(done)return;
+   const elapsed=now-sceneStart,local=(now-phaseStart)/1000;
+   ctx.clearRect(0,0,w,h);
+   if(phase==="build"){
+     for(const p of tiles){
+       const t=Math.max(0,Math.min(1,(local-p.delay)/.95));
+       const e=1-Math.pow(1-t,4);
+       const x=p.x+(p.tx-p.x)*e,y=p.y+(p.ty-p.y)*e;
+       const rot=p.rot*(1-e);
+       ctx.save();ctx.globalAlpha=Math.min(1,t*2);
+       ctx.translate(x,y);ctx.rotate(rot);
+       ctx.fillStyle="#fff";ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size);
+       ctx.fillStyle="rgba(210,210,210,.28)";ctx.fillRect(-p.size/2,-p.size/2,p.size,1.2);
+       ctx.restore();
+     }
+     if(local>1.45){phase="hold";phaseStart=now;}
+   }else if(phase==="hold"){
+     for(const p of tiles){ctx.fillStyle="#fff";ctx.fillRect(p.tx-p.size/2,p.ty-p.size/2,p.size,p.size);}
+     const hold=local;
+     if(hold>(phaseStart===0?0:1.05)){
+       if(tiles.length&&elapsed<6500){
+         phase="scatter";phaseStart=now;
+       }else finish();
+     }
+   }else if(phase==="scatter"){
+     const t=Math.min(1,local/.55),e=t*t;
+     for(const p of tiles){
+       ctx.save();ctx.globalAlpha=1-t;
+       ctx.translate(p.tx+(p.tx-w/2)*e*1.4,p.ty+(p.ty-h/2)*e*1.4);
+       ctx.rotate(e*rand(.5,1.2));ctx.fillStyle="#fff";
+       ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size);ctx.restore();
+     }
+     if(t>=1){
+       if(!window.__uchiSecondScene){window.__uchiSecondScene=true;makeScene("ABANDONED");}
+       else finish();
+     }
+   }
+   raf=requestAnimationFrame(draw);
+ }
+ function finish(){
+   if(done)return;done=true;cancelAnimationFrame(raf);
+   const wait=Math.max(0,5000-(performance.now()-sceneStart));
+   setTimeout(()=>{splash.classList.add("is-leaving");setTimeout(()=>splash.remove(),750)},wait);
+ }
+ function begin(){
+   resize();sceneStart=performance.now();makeScene("UCHI");
+   if(reduce){makeScene("ABANDONED");setTimeout(finish,1200);return;}
+   raf=requestAnimationFrame(draw);
+ }
+ window.addEventListener("resize",()=>{resize();});
+ if(document.readyState==="complete")begin();else window.addEventListener("load",begin,{once:true});
+ setTimeout(()=>{if(!done)finish()},8500);
+})();
 </script>
 <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}

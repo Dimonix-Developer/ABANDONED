@@ -52,6 +52,19 @@
     </section>
     <button id="pause-button" class="pause-button hidden" type="button" aria-label="Пауза">Ⅱ</button>
     <section id="pause-panel" class="panel pause-panel hidden" aria-label="Пауза"><p class="eyebrow">ИГРА ПРИОСТАНОВЛЕНА</p><h2>Пауза</h2><p>Можно спокойно передохнуть. Мир и монстр остановлены.</p><button id="resume-button">Продолжить</button><button id="restart-button" class="secondary">Начать главу заново</button></section>
+    <section id="session-dialog" class="session-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="session-title">
+      <div class="session-window">
+        <div class="session-window-top"><span class="session-mark">A</span><span>ABANDONED · GAME SESSION</span><span class="session-live">● ГОТОВО</span></div>
+        <div class="session-window-body">
+          <p class="session-kicker">UCHI STUDIOS PRESENTS</p>
+          <h2 id="session-title">Игровая сессия</h2>
+          <p>Ты собираешься запустить ABANDONED. Время игры будет отображаться в небольшом окне, а игровой процесс останется без ограничений.</p>
+          <div class="session-preview"><span>ВРЕМЯ СЕССИИ</span><strong id="session-preview-time">00:00:00</strong></div>
+          <div class="session-actions"><button id="session-confirm" type="button">Запустить игру</button><button id="session-cancel" class="secondary" type="button">Назад</button></div>
+        </div>
+      </div>
+    </section>
+    <div id="session-clock" class="session-clock hidden"><span class="session-clock-dot"></span><span>СЕССИЯ</span><strong id="session-clock-time">00:00:00</strong></div>
     <div id="objective" class="objective hidden">Задача: исследуйте пещеру и найдите другой выход.</div>
     <div id="chat" class="chat hidden"><div id="chat-log"></div><form id="chat-form"><input id="chat-input" maxlength="120" placeholder="Сообщение..." /><button>➤</button></form></div>
     <div id="touch-controls" class="hidden">
@@ -177,6 +190,48 @@
  if(document.readyState==="complete")begin();else window.addEventListener("load",begin,{once:true});
  setTimeout(()=>{if(!done)finish()},8500);
 })();
+</script>
+<script>
+  (() => {
+    const dialog = document.getElementById("session-dialog");
+    const solo = document.getElementById("solo-button");
+    const confirm = document.getElementById("session-confirm");
+    const cancel = document.getElementById("session-cancel");
+    const clock = document.getElementById("session-clock");
+    const clockTime = document.getElementById("session-clock-time");
+    const previewTime = document.getElementById("session-preview-time");
+    if (!dialog || !solo || !confirm || !cancel) return;
+    let approved = false;
+    let startedAt = 0;
+    let timerId = 0;
+    const format = seconds => [Math.floor(seconds/3600),Math.floor((seconds%3600)/60),seconds%60].map(v=>String(v).padStart(2,"0")).join(":");
+    document.addEventListener("click", event => {
+      if (event.target.closest("#solo-button") && !approved) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        dialog.classList.remove("hidden");
+      }
+    }, true);
+    confirm.addEventListener("click", () => {
+      approved = true;
+      dialog.classList.add("hidden");
+      solo.click();
+      approved = false;
+      startedAt = Date.now();
+      clock.classList.remove("hidden");
+      const update = () => {
+        const value = format(Math.floor((Date.now()-startedAt)/1000));
+        clockTime.textContent = value;
+        previewTime.textContent = value;
+      };
+      update();
+      clearInterval(timerId);
+      timerId = setInterval(update,1000);
+    });
+    cancel.addEventListener("click",()=>dialog.classList.add("hidden"));
+    dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.classList.add("hidden");});
+    document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!dialog.classList.contains("hidden"))dialog.classList.add("hidden");});
+  })();
 </script>
 <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}

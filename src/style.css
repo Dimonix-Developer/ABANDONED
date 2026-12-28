@@ -145,3 +145,25 @@ canvas{display:block;width:100%;height:100%;outline:0}
 @media(max-width:600px){.pause-button{top:60px;right:12px;width:44px;height:44px}}
 
 .exit-help{max-width:460px;margin:14px auto 8px;padding:13px 15px;border:1px solid #e6b96b66;border-radius:14px;background:#1a1720;color:#f5e8d2;font-size:13px;line-height:1.55;text-align:left}.exit-help.hidden{display:none}
+
+
+/* ABANDONED session launcher: Xbox-inspired layout, clearly branded as ABANDONED. */
+.session-dialog{position:fixed;z-index:200;inset:0;display:grid;place-items:center;padding:20px;background:rgba(1,5,10,.78);backdrop-filter:blur(12px);pointer-events:auto}
+.session-dialog.hidden{display:none!important}
+.session-window{width:min(510px,100%);overflow:hidden;border:1px solid rgba(146,205,255,.35);border-radius:22px;background:linear-gradient(145deg,#172b40,#08121f 72%);box-shadow:0 28px 100px #000d,0 0 55px #4ba7e822;color:#f4f8ff}
+.session-window-top{display:flex;align-items:center;gap:10px;padding:14px 18px;background:linear-gradient(90deg,#102b41,#0b1929);border-bottom:1px solid #a9d8ff25;color:#a9c7df;font-size:10px;font-weight:900;letter-spacing:.13em}
+.session-mark{display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:#8bd0ff;color:#061321;font-size:15px;font-weight:950}
+.session-live{margin-left:auto;color:#8ee7b1;font-size:9px;white-space:nowrap}
+.session-window-body{padding:clamp(22px,5vw,32px)}
+.session-kicker{margin:0 0 8px;color:#86caff;font-size:9px;font-weight:900;letter-spacing:.2em}
+.session-window-body h2{margin:0 0 10px;font-size:clamp(25px,6vw,34px);letter-spacing:-.04em}
+.session-window-body>p:not(.session-kicker){margin:0;color:#bdcde0;font-size:13px;line-height:1.65}
+.session-preview{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 16px;padding:15px 16px;border:1px solid #9ccfff2b;border-radius:14px;background:#06111e;color:#a9c3db;font-size:10px;font-weight:900;letter-spacing:.1em}
+.session-preview strong{color:#fff;font-size:18px;font-variant-numeric:tabular-nums;letter-spacing:.06em}
+.session-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.session-actions button{margin:0;min-height:47px}
+.session-clock{position:fixed;z-index:14;top:max(68px,calc(env(safe-area-inset-top) + 60px));left:max(16px,env(safe-area-inset-left));display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid #8bd0ff55;border-radius:12px;background:#071522e8;color:#b9d8ef;font-size:9px;font-weight:900;letter-spacing:.1em;box-shadow:0 8px 26px #0007;backdrop-filter:blur(12px);pointer-events:none}
+.session-clock.hidden{display:none!important}
+.session-clock strong{color:#fff;font-size:12px;font-variant-numeric:tabular-nums;letter-spacing:.06em}
+.session-clock-dot{width:7px;height:7px;border-radius:50%;background:#82e6a8;box-shadow:0 0 10px #82e6a8}
+@media(max-width:600px){.session-clock{top:60px;left:10px;padding:8px 9px;font-size:8px}.session-clock strong{font-size:11px}.session-window-top{padding:12px 14px;font-size:9px}.session-actions{grid-template-columns:1fr}.session-window-body{padding:23px}}

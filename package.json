@@ -55,6 +55,7 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "ABANDONED"
-    }
+    },
+    "executableName": "UchiGameLaunchHelper"
   }
 }

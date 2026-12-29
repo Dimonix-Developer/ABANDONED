@@ -1,0 +1,73 @@
+name: Build ABANDONED Xbox Edition for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "electron/**"
+      - "index.html"
+      - "package.json"
+      - "package-lock.json"
+      - "build/**"
+      - ".github/workflows/windows-release.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build game
+        run: npm run build
+
+      - name: Package ABANDONED
+        run: npx electron-builder --win dir --x64 --publish never
+
+      - name: Compile UCHI Game Launch Helper
+        shell: pwsh
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          if (!(Test-Path $csc)) { throw "C# compiler not found" }
+          & $csc /nologo /target:winexe /out:release\win-unpacked\GameLaunchHelper.exe /reference:System.Windows.Forms.dll build\GameLaunchHelper.cs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Create complete ZIP
+        shell: pwsh
+        run: |
+          @"
+          ABANDONED Xbox Edition
+          UCHI STUDIOS
+          
+          Launch GameLaunchHelper.exe to start the game.
+          ABANDONED.exe is the main game application.
+          Keep all files and folders together after extracting.
+          
+          Unofficial fan-made project. Not affiliated with or endorsed by Microsoft or Xbox.
+          "@ | Set-Content release\win-unpacked\README.txt
+          Compress-Archive -Path release\win-unpacked\* -DestinationPath release\ABANDONED-Xbox-Edition-Windows-x64.zip -Force
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ABANDONED-Xbox-Edition-Windows-x64
+          path: |
+            release/ABANDONED-Xbox-Edition-Windows-x64.zip
+            release/win-unpacked/ABANDONED.exe
+            release/win-unpacked/GameLaunchHelper.exe
+          if-no-files-found: error
+          retention-days: 30

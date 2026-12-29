@@ -12,7 +12,7 @@
     "electron:dev": "npm run build && electron .",
     "cap:sync": "npm run build && cap sync",
     "android": "npm run cap:sync && cap open android",
-    "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never"
+    "dist:win": "npm run build && electron-builder --win dir --x64 --publish never"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
@@ -29,7 +29,7 @@
   "main": "electron/main.cjs",
   "build": {
     "appId": "com.dimonix.abandoned",
-    "productName": "ABANDONED",
+    "productName": "ABANDONED Xbox Edition",
     "directories": {
       "output": "release"
     },
@@ -41,7 +41,7 @@
     "win": {
       "target": [
         {
-          "target": "nsis",
+          "target": "dir",
           "arch": [
             "x64"
           ]
@@ -56,6 +56,6 @@
       "createStartMenuShortcut": true,
       "shortcutName": "ABANDONED"
     },
-    "executableName": "UchiGameLaunchHelper"
+    "executableName": "ABANDONED"
   }
 }
